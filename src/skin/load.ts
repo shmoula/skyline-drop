@@ -51,10 +51,6 @@ export async function loadSkin<I extends ImageLike>(
     flames: loaded['flames.png'] ?? null,
     rubble: loaded['rubble.png'] ?? null,
     font: get('font.png'),
-    buildings: Array.from({ length: m.buildingTypes }, (_, i) => ({
-      floor: get(`building-${i + 1}-floor.png`),
-      roof: get(`building-${i + 1}-roof.png`),
-    })),
     blocks: resolveBlockImages(m, loaded),
   };
 }

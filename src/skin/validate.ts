@@ -1,5 +1,5 @@
 import { CELL_H, CELL_W, SCREEN_H, SCREEN_W } from '../game/grid';
-import { blockFile, blockIndex } from '../game/blocks';
+import { blockFile, blockIndex, plainNumber } from '../game/blocks';
 import type { ImageLike, SkinManifest } from './types';
 
 const MAX_PLANE_FRAME_W = 32;
@@ -43,7 +43,7 @@ function manifestErrors(m: unknown): string[] {
     } else {
       const seen = new Set<string>();
       for (const id of o.blocks as string[]) {
-        if (/^plain-\d+\./.test(id)) errors.push('skin.json: "blocks" may not list plain blocks (they come from building-<n> files)');
+        if (plainNumber(id.split('.')[0]!) !== null) errors.push('skin.json: "blocks" may not list plain blocks (they come from building-<n> files)');
         else if (blockIndex(id) === -1) errors.push(`skin.json: "blocks" has unknown block "${id}"`);
         if (seen.has(id)) errors.push(`skin.json: "blocks" lists "${id}" twice`);
         seen.add(id);

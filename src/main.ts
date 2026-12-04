@@ -1,3 +1,4 @@
+import { autoFill, plainFamily } from './game/blocks';
 import { cityKey, decodeCity, encodeCity, type SharedCity } from './city/code';
 import {
   canPlay,
@@ -99,9 +100,9 @@ function swatch(skin: Skin<Img>, type: number): HTMLCanvasElement {
   c.height = 16;
   const ctx = c.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
-  const tiles = skin.buildings[type - 1] ?? skin.buildings[0]!;
-  ctx.drawImage(tiles.roof, 0, 0);
-  ctx.drawImage(tiles.floor, 0, 8);
+  const [floor, roof] = autoFill(plainFamily(type), 2);
+  ctx.drawImage(skin.blocks[roof!]!, 0, 0);
+  ctx.drawImage(skin.blocks[floor!]!, 0, 8);
   return c;
 }
 

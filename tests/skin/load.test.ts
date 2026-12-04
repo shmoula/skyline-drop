@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BLOCKS } from '../../src/game/blocks';
+import { BLOCKS, blockIndex } from '../../src/game/blocks';
 import { loadSkin } from '../../src/skin/load';
 import { goodImages, MANIFEST } from './fixtures';
 
@@ -26,8 +26,7 @@ describe('loadSkin', () => {
     const { loadImage, fetchJson } = fakes();
     const skin = await loadSkin('./skins/test/', loadImage, fetchJson);
     expect(skin.manifest.name).toBe('Test');
-    expect(skin.buildings).toHaveLength(3);
-    expect(skin.buildings[2]!.roof.url).toBe('./skins/test/building-3-roof.png');
+    expect(skin.blocks[blockIndex('plain-3.cap')]!.url).toBe('./skins/test/building-3-roof.png');
     expect(skin.plane.url).toBe('./skins/test/plane.png');
     expect(skin.explosion?.url).toBe('./skins/test/explosion.png');
   });

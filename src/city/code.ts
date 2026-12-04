@@ -34,18 +34,11 @@ export function displayName(name: string): string {
   return name === '' ? 'SOMEONE' : name;
 }
 
-/** Longest run a run char can express (also the tallest column). */
-const MAX_RUN = MAX_FLOORS;
-
-function isLegacyShaped(city: City): boolean {
-  return city.blocks.every((col) => col.length === 0 || legacyType(col) !== null);
-}
-
 function encodeColumn2(col: readonly number[]): string {
   let out = ALPHABET[col.length]!;
   for (let i = 0; i < col.length; ) {
     let j = i;
-    while (j < col.length && col[j] === col[i] && j - i < MAX_RUN) j++;
+    while (j < col.length && col[j] === col[i]) j++;
     out += ALPHABET[col[i]!]!;
     if (j - i >= 2) out += ALPHABET[MAX_BLOCKS + (j - i) - 2]!;
     i = j;
@@ -55,9 +48,10 @@ function encodeColumn2(col: readonly number[]): string {
 
 function encodeHead(c: Pick<SharedCity, 'rules' | 'city'>): string {
   const { city } = c;
-  if (isLegacyShaped(city)) {
+  const types = city.blocks.map((col) => (col.length === 0 ? 0 : legacyType(col)));
+  if (types.every((t) => t !== null)) {
     let out = '1' + ALPHABET[c.rules]!;
-    for (let i = 0; i < COLS; i++) out += ALPHABET[city.heights[i]!]! + ALPHABET[city.heights[i]! === 0 ? 0 : legacyType(city.blocks[i]!)!]!;
+    for (let i = 0; i < COLS; i++) out += ALPHABET[city.heights[i]!]! + ALPHABET[types[i]!]!;
     return out;
   }
   let out = '2' + ALPHABET[c.rules]!;
@@ -111,7 +105,7 @@ function decodeHead2(head: string): City | null {
         run = r - MAX_BLOCKS + 2;
         pos++;
       }
-      if (run > MAX_RUN || col.length + run > h) return null;
+      if (col.length + run > h) return null;
       for (let k = 0; k < run; k++) col.push(b);
     }
     heights.push(h);

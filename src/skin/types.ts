@@ -29,8 +29,6 @@ export interface Skin<I extends ImageLike = ImageLike> {
   /** 16×8, drawn over a column hit twice or more. */
   rubble: I | null;
   font: I;
-  /** Index 0 = building type 1. */
-  buildings: { floor: I; roof: I }[];
   /** One image per block catalogue index, always full length. */
   blocks: I[];
 }

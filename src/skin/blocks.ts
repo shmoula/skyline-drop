@@ -1,4 +1,4 @@
-import { BLOCKS, blockFile } from '../game/blocks';
+import { BLOCKS, blockFile, plainNumber } from '../game/blocks';
 import type { BlockDef } from '../game/blocks';
 import type { ImageLike, SkinManifest } from './types';
 
@@ -16,9 +16,9 @@ export function resolveBlockImages<I extends ImageLike>(
   const own = (id: string): I | undefined => (listed.has(id) ? loaded[blockFile(id)] : undefined);
   const fallback = loaded['building-1-floor.png']!;
   return catalogue.map((def) => {
-    const plain = /^plain-(\d+)$/.exec(def.family);
-    if (plain) {
-      const n = Number(plain[1]) <= m.buildingTypes ? Number(plain[1]) : 1;
+    const plain = plainNumber(def.family);
+    if (plain !== null) {
+      const n = plain <= m.buildingTypes ? plain : 1;
       const file = def.role === 'cap' ? `building-${n}-roof.png` : `building-${n}-floor.png`;
       return loaded[file] ?? fallback;
     }

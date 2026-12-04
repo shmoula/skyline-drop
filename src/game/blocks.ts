@@ -13,19 +13,11 @@ export interface BlockDef {
 
 export const MAX_BLOCKS = 48;
 
-function deepFreeze<T>(value: T): T {
-  if (value !== null && typeof value === 'object') {
-    for (const v of Object.values(value)) deepFreeze(v);
-    Object.freeze(value);
-  }
-  return value;
-}
-
 function def(id: string, role: Role): BlockDef {
-  return { id, family: id.split('.')[0]!, role };
+  return Object.freeze({ id, family: id.split('.')[0]!, role });
 }
 
-export const BLOCKS: readonly BlockDef[] = deepFreeze([
+export const BLOCKS: readonly BlockDef[] = Object.freeze([
   def('plain-1.wall', 'wall'),
   def('plain-1.cap', 'cap'),
   def('plain-2.wall', 'wall'),
@@ -47,6 +39,12 @@ export function blockFile(id: string): string {
 /** Family for a legacy building type: 1..3 -> 'plain-n'; anything else -> 'plain-1'. */
 export function plainFamily(type: number): string {
   return type === 1 || type === 2 || type === 3 ? `plain-${type}` : 'plain-1';
+}
+
+/** n for a 'plain-n' family, else null. */
+export function plainNumber(family: string): number | null {
+  const m = /^plain-(\d+)$/.exec(family);
+  return m ? Number(m[1]) : null;
 }
 
 /** Block indices (bottom to top) for a family: walls, topped by a cap if the family has one. */
