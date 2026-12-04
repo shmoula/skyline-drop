@@ -17,6 +17,22 @@ describe('bombs', () => {
   });
 });
 
+describe('bombed columns', () => {
+  it('lose their cap: a 5-floor plain-1 column hit once is two walls', () => {
+    let s = startedGame({ city: cityWith({ 5: 5, 19: 1 }), plane: { x: over(5), row: 2 } });
+    s = runUntil(step(s, { pressed: true }, 0), (g) => g.bomb === null);
+    expect(s.city.heights[5]).toBe(2);
+    expect(s.city.blocks[5]).toEqual([0, 0]);
+  });
+
+  it('are emptied when fully destroyed: a 2-floor column hit once has no blocks', () => {
+    let s = startedGame({ city: cityWith({ 5: 2, 19: 1 }), plane: { x: over(5), row: 2 } });
+    s = runUntil(step(s, { pressed: true }, 0), (g) => g.bomb === null);
+    expect(s.city.heights[5]).toBe(0);
+    expect(s.city.blocks[5]).toEqual([]);
+  });
+});
+
 describe('bomb scoring', () => {
   it('removes a short building entirely and scores only what was there', () => {
     let s = startedGame({ city: cityWith({ 5: 2, 19: 1 }), plane: { x: over(5), row: 2 } });

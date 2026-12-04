@@ -257,13 +257,13 @@ function fallBomb(s: GameState, dtMs: number): GameState {
     const removed = Math.min(s.tuning.floorsPerBomb, h);
     const heights = s.city.heights.slice();
     heights[col] = h - removed;
-    const types = s.city.types.slice();
-    if (heights[col] === 0) types[col] = 0;
+    const blocks = s.city.blocks.slice();
+    blocks[col] = blocks[col]!.slice(0, heights[col]);
     return {
       ...s,
       bomb: null,
       score: s.score + removed * s.level,
-      city: { heights, types },
+      city: { heights, blocks },
       explosions: [...s.explosions, { x: col * CELL_W, y: topY, ageMs: 0 }],
     };
   }
@@ -332,5 +332,5 @@ function botClears(base: GameState, level: number, city: City, startRow: number)
 }
 
 function emptyCity(): City {
-  return { heights: Array<number>(COLS).fill(0), types: Array<number>(COLS).fill(0) };
+  return { heights: Array<number>(COLS).fill(0), blocks: Array.from({ length: COLS }, () => []) };
 }

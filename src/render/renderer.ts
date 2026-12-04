@@ -39,9 +39,8 @@ export function createRenderer(ctx: CanvasRenderingContext2D, skin: Skin<Img>): 
 
   const city = (cityData: City) => {
     cityData.heights.forEach((h, c) => {
-      const tiles = skin.buildings[(cityData.types[c] ?? 1) - 1] ?? skin.buildings[0]!;
       for (let k = 0; k < h; k++) {
-        ctx.drawImage(k === h - 1 ? tiles.roof : tiles.floor, c * CELL_W, (GROUND_ROW - 1 - k) * CELL_H);
+        ctx.drawImage(skin.blocks[cityData.blocks[c]![k]!]!, c * CELL_W, (GROUND_ROW - 1 - k) * CELL_H);
       }
     });
   };

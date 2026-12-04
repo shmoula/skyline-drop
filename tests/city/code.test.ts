@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cityKey, decodeCity, decodeCityAllowEmpty, displayName, encodeCity, foldName, type SharedCity } from '../../src/city/code';
+import { autoFill } from '../../src/game/blocks';
 import { cityWith } from '../game/helpers';
 
 const sample: SharedCity = { rules: 1, city: cityWith({ 0: 14, 7: 3, 19: 1 }), name: 'VASEK', score: 473 };
@@ -41,14 +42,14 @@ describe('city code', () => {
   it('starts with the literal format marker 1', () => expect(encodeCity(sample)[0]).toBe('1'));
   it('round-trips boundary values', () => {
     const city = cityWith({ 5: 14 });
-    city.types[5] = 63;
     const s: SharedCity = { rules: 1, city, name: 'ABCDEFGHIJ', score: 999999 };
     expect(decodeCity(encodeCity(s))).toEqual(s);
   });
-  it('keeps style ids up to 63', () => {
-    const city = cityWith({ 3: 2 });
-    city.types[3] = 63;
-    expect(decodeCity(encodeCity({ ...sample, city }))!.city.types[3]).toBe(63);
+  it('keeps the plain family of each column', () => {
+    const city = { heights: cityWith({ 3: 4, 6: 2 }).heights, blocks: cityWith({}).blocks };
+    city.blocks[3] = autoFill('plain-3', 4);
+    city.blocks[6] = autoFill('plain-2', 2);
+    expect(decodeCity(encodeCity({ ...sample, city }))!.city.blocks).toEqual(city.blocks);
   });
   it.each([
     ['truncated', (c: string) => c.slice(0, 20)],

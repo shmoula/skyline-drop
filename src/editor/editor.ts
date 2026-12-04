@@ -1,3 +1,4 @@
+import { autoFill, plainFamily } from '../game/blocks';
 import { foldName, type SharedCity } from '../city/code';
 import type { City } from '../game/city';
 import { COLS, GROUND_ROW, MAX_FLOORS } from '../game/grid';
@@ -12,7 +13,7 @@ export interface EditorState {
 
 export function newEditor(): EditorState {
   return {
-    city: { heights: new Array<number>(COLS).fill(0), types: new Array<number>(COLS).fill(0) },
+    city: { heights: new Array<number>(COLS).fill(0), blocks: Array.from({ length: COLS }, () => []) },
     style: 1,
     name: '',
     clearedScore: null,
@@ -23,13 +24,14 @@ export function newEditor(): EditorState {
 export function paint(e: EditorState, col: number, row: number): EditorState {
   if (!Number.isInteger(col) || col < 0 || col >= COLS) return e;
   const height = Math.max(0, Math.min(MAX_FLOORS, GROUND_ROW - row));
-  const type = height > 0 ? e.style : 0;
-  if (e.city.heights[col] === height && e.city.types[col] === type) return e;
+  const column = autoFill(plainFamily(e.style), height);
+  const old = e.city.blocks[col]!;
+  if (e.city.heights[col] === height && old.length === column.length && old.every((b, i) => b === column[i])) return e;
   const heights = e.city.heights.slice();
-  const types = e.city.types.slice();
+  const blocks = e.city.blocks.slice();
   heights[col] = height;
-  types[col] = type;
-  return { ...e, city: { heights, types }, clearedScore: null };
+  blocks[col] = column;
+  return { ...e, city: { heights, blocks }, clearedScore: null };
 }
 
 export function setStyle(e: EditorState, style: number): EditorState {

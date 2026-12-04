@@ -1,3 +1,4 @@
+import { autoFill, legacyType, plainFamily } from '../game/blocks';
 import type { City } from '../game/city';
 import { COLS, MAX_FLOORS } from '../game/grid';
 import { getRules } from '../game/rules';
@@ -36,7 +37,7 @@ export function displayName(name: string): string {
 
 function encodeHead(c: Pick<SharedCity, 'rules' | 'city'>): string {
   let out = FORMAT + ALPHABET[c.rules]!;
-  for (let i = 0; i < COLS; i++) out += ALPHABET[c.city.heights[i]!]! + ALPHABET[c.city.types[i]!]!;
+  for (let i = 0; i < COLS; i++) out += ALPHABET[c.city.heights[i]!]! + ALPHABET[c.city.heights[i]! === 0 ? 0 : (legacyType(c.city.blocks[i]!) ?? 1)]!;
   return out;
 }
 
@@ -69,14 +70,14 @@ export function decodeCityAllowEmpty(code: string): SharedCity | null {
   if (getRules(rules) === null) return null;
 
   const heights: number[] = [];
-  const types: number[] = [];
+  const blocks: number[][] = [];
   for (let i = 0; i < COLS; i++) {
     const h = ALPHABET.indexOf(head[2 + 2 * i]!);
     const t = ALPHABET.indexOf(head[3 + 2 * i]!);
     if (h > MAX_FLOORS || t > MAX_TYPE) return null;
     if ((h === 0) !== (t === 0)) return null;
     heights.push(h);
-    types.push(t);
+    blocks.push(autoFill(plainFamily(t), h));
   }
 
   if (!/^[0-9a-z]+$/.test(scoreStr)) return null;
@@ -89,5 +90,5 @@ export function decodeCityAllowEmpty(code: string): SharedCity | null {
   if (name.endsWith(' ')) return null;
   if (name.length > MAX_NAME || foldName(name) !== name) return null;
 
-  return { rules, city: { heights, types }, name, score };
+  return { rules, city: { heights, blocks }, name, score };
 }
