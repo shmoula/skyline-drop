@@ -66,7 +66,7 @@ Pick one with `?skin=<name>` in the address (default `classic`).
    | `flames.png` (optional) | 32×8 | 2 frames side by side; drawn on a building after the first hit |
    | `rubble.png` (optional) | 16×8 | drawn on a building after the second hit |
 
-3. Edit `skin.json`: `name`, `buildingTypes`, `font.charWidth/charHeight`,
+3. Edit `skin.json`: `name`, `buildingTypes` (1–3), `font.charWidth/charHeight`,
    `planeFrames`, `explosionFrames`, `colours.background`, and `palette` (every
    hex colour you use).
 4. Check it: `npm run skin:qa -- <your-name>` checks sizes, that every colour is

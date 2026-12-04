@@ -9,12 +9,12 @@ describe('validateSkin', () => {
 });
 
 describe('validateSkin style limit', () => {
-  it('rejects more than 63 building types', () => {
-    const errors = validateSkin({ ...MANIFEST, buildingTypes: 64 }, goodImages());
-    expect(errors.some((e) => e.includes('buildingTypes') && e.includes('63'))).toBe(true);
+  it('rejects more than 3 building types', () => {
+    const errors = validateSkin({ ...MANIFEST, buildingTypes: 4 }, goodImages());
+    expect(errors).toContain('skin.json: "buildingTypes" must be at most 3 (plain building styles 1–3)');
   });
-  it('accepts exactly 63 building types in the manifest check', () => {
-    const errors = validateSkin({ ...MANIFEST, buildingTypes: 63 }, goodImages());
+  it('accepts exactly 3 building types in the manifest check', () => {
+    const errors = validateSkin({ ...MANIFEST, buildingTypes: 3 }, goodImages());
     expect(errors.some((e) => e.includes('"buildingTypes"'))).toBe(false);
   });
 });
@@ -95,10 +95,10 @@ describe('validateSkin blocks', () => {
     ]);
   });
   it('rejects unknown blocks', () => {
-    expect(validateSkin(withBlocks(['tower.clock']), goodImages())).toEqual(['skin.json: "blocks" has unknown block "tower.clock"']);
+    expect(validateSkin(withBlocks(['nope.nothing']), goodImages())).toEqual(['skin.json: "blocks" has unknown block "nope.nothing"']);
   });
   it('rejects duplicates', () => {
-    expect(validateSkin(withBlocks(['tower.clock', 'tower.clock']), goodImages())).toContain('skin.json: "blocks" lists "tower.clock" twice');
+    expect(validateSkin(withBlocks(['nope.nothing', 'nope.nothing']), goodImages())).toContain('skin.json: "blocks" lists "nope.nothing" twice');
   });
   it('rejects a non-array', () => {
     expect(validateSkin(withBlocks('plain-1.wall'), goodImages())).toEqual(['skin.json: "blocks" must be a list of block ids']);

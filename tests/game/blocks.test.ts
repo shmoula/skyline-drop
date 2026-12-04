@@ -11,7 +11,7 @@ import {
 
 describe('block catalogue', () => {
   it('lists the PR 1 blocks in append-only order, frozen', () => {
-    expect(BLOCKS.map((b) => b.id)).toEqual([
+    expect(BLOCKS.slice(0, 6).map((b) => b.id)).toEqual([
       'plain-1.wall', 'plain-1.cap', 'plain-2.wall', 'plain-2.cap', 'plain-3.wall', 'plain-3.cap',
     ]);
     expect(Object.isFrozen(BLOCKS)).toBe(true);
@@ -30,7 +30,7 @@ describe('block catalogue', () => {
 
   it('looks up indices and image files', () => {
     expect(blockIndex('plain-2.cap')).toBe(3);
-    expect(blockIndex('tower.clock')).toBe(-1);
+    expect(blockIndex('nope.nothing')).toBe(-1);
     expect(blockFile('plain-1.wall')).toBe('block-plain-1-wall.png');
   });
 

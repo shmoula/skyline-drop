@@ -41,6 +41,7 @@ describe('generated cities', () => {
   it('lower a single building only when even one is too much', () => {
     const { city } = generateCity(12, opts(5, (c) => total(c) <= 2));
     expect(city.heights.filter((h) => h > 0)).toEqual([2]);
+    city.heights.forEach((h, c) => expect(city.blocks[c]).toHaveLength(h));
   });
 
   it('keep one block per floor in every generated city', () => {

@@ -59,6 +59,7 @@ export function autoFill(family: string, height: number): number[] {
   return out;
 }
 
+// Format-1 share keys depend on plain families auto-filling as walls plus a cap on top; changing autoFill for plain-* would change old links' keys.
 /** The legacy building type (1..3) a column is exactly an auto-filled plain building of, else null. */
 export function legacyType(column: readonly number[]): number | null {
   for (let n = 1; n <= 3; n++) {

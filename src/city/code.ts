@@ -97,11 +97,13 @@ function decodeHead2(head: string): City | null {
   const blocks: number[][] = [];
   let pos = 2;
   for (let i = 0; i < COLS; i++) {
-    const h = ALPHABET.indexOf(head[pos++] ?? '');
+    if (pos >= head.length) return null;
+    const h = ALPHABET.indexOf(head[pos++]!);
     if (h < 0 || h > MAX_FLOORS) return null;
     const col: number[] = [];
     while (col.length < h) {
-      const b = ALPHABET.indexOf(head[pos++] ?? '');
+      if (pos >= head.length) return null;
+      const b = ALPHABET.indexOf(head[pos++]!);
       if (b < 0 || b >= BLOCKS.length) return null;
       let run = 1;
       const r = ALPHABET.indexOf(head[pos] ?? '');

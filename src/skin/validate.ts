@@ -3,7 +3,7 @@ import { blockFile, blockIndex } from '../game/blocks';
 import type { ImageLike, SkinManifest } from './types';
 
 const MAX_PLANE_FRAME_W = 32;
-const MAX_BUILDING_TYPES = 63;
+const MAX_BUILDING_TYPES = 3;
 const FONT_COLS = 16;
 const FONT_ROWS = 4; // ASCII 32–95
 
@@ -26,7 +26,7 @@ function manifestErrors(m: unknown): string[] {
     if (!posInt(o[key])) errors.push(`skin.json: "${key}" must be a positive whole number`);
   }
   if (posInt(o.buildingTypes) && (o.buildingTypes as number) > MAX_BUILDING_TYPES) {
-    errors.push(`skin.json: "buildingTypes" must be at most ${MAX_BUILDING_TYPES} (share links store the style in one character)`);
+    errors.push(`skin.json: "buildingTypes" must be at most ${MAX_BUILDING_TYPES} (plain building styles 1–3)`);
   }
   const font = o.font as Record<string, unknown> | undefined;
   if (!font || !posInt(font.charWidth) || !posInt(font.charHeight)) {

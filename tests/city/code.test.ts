@@ -54,7 +54,10 @@ describe('city code format 2', () => {
   it.each([
     ['run past the height', '2B' + 'BAx' + emptyCols(19) + '.ANNA.0'],
     ['run char first', '2B' + 'Cx' + emptyCols(19) + '.ANNA.0'],
-    ['unknown block index', '2B' + 'B' + A[6] + emptyCols(19) + '.ANNA.0'],
+    ['unknown block index', '2B' + 'B' + A[BLOCKS.length] + emptyCols(19) + '.ANNA.0'],
+    ['run length 15', '2B' + 'O' + 'B' + A[61] + emptyCols(19) + '.ANNA.0'],
+    ['run length 16', '2B' + 'O' + 'B' + A[62] + emptyCols(19) + '.ANNA.0'],
+    ['unknown block in a later token', '2B' + 'C' + 'A' + A[BLOCKS.length] + emptyCols(19) + '.ANNA.0'],
     ['height 15', '2B' + 'P' + 'A'.repeat(15) + emptyCols(19) + '.ANNA.0'],
     ['one column too few', '2B' + 'BA' + emptyCols(18) + '.ANNA.0'],
     ['trailing chars after column 20', '2B' + 'BA' + emptyCols(19) + 'A.ANNA.0'],

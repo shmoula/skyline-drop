@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BLOCKS } from '../../src/game/blocks';
 import { loadSkin } from '../../src/skin/load';
 import { goodImages, MANIFEST } from './fixtures';
 
@@ -29,6 +30,13 @@ describe('loadSkin', () => {
     expect(skin.buildings[2]!.roof.url).toBe('./skins/test/building-3-roof.png');
     expect(skin.plane.url).toBe('./skins/test/plane.png');
     expect(skin.explosion?.url).toBe('./skins/test/explosion.png');
+  });
+
+  it('gives one block image per catalogue entry', async () => {
+    const { loadImage, fetchJson } = fakes();
+    const skin = await loadSkin('./skins/test/', loadImage, fetchJson);
+    expect(skin.blocks).toHaveLength(BLOCKS.length);
+    skin.blocks.forEach((b) => expect(b).toBeDefined());
   });
 
   it('treats a missing optional background as none', async () => {
