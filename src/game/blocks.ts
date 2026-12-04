@@ -1,0 +1,69 @@
+/**
+ * The block catalogue. APPEND-ONLY: a block's index is its share-code value forever,
+ * so never reorder or remove entries. At most MAX_BLOCKS.
+ * Ids are `<family>.<name>` (lower-case [a-z0-9-]); the image is `block-<family>-<name>.png`.
+ */
+export type Role = 'plinth' | 'wall' | 'feature' | 'cap';
+
+export interface BlockDef {
+  readonly id: string;
+  readonly family: string;
+  readonly role: Role;
+}
+
+export const MAX_BLOCKS = 48;
+
+function deepFreeze<T>(value: T): T {
+  if (value !== null && typeof value === 'object') {
+    for (const v of Object.values(value)) deepFreeze(v);
+    Object.freeze(value);
+  }
+  return value;
+}
+
+function def(id: string, role: Role): BlockDef {
+  return { id, family: id.split('.')[0]!, role };
+}
+
+export const BLOCKS: readonly BlockDef[] = deepFreeze([
+  def('plain-1.wall', 'wall'),
+  def('plain-1.cap', 'cap'),
+  def('plain-2.wall', 'wall'),
+  def('plain-2.cap', 'cap'),
+  def('plain-3.wall', 'wall'),
+  def('plain-3.cap', 'cap'),
+]);
+
+/** Catalogue index of a block id, or -1 when unknown. */
+export function blockIndex(id: string): number {
+  return BLOCKS.findIndex((b) => b.id === id);
+}
+
+/** Image file name for a block id: 'plain-1.wall' -> 'block-plain-1-wall.png'. */
+export function blockFile(id: string): string {
+  return `block-${id.replace('.', '-')}.png`;
+}
+
+/** Family for a legacy building type: 1..3 -> 'plain-n'; anything else -> 'plain-1'. */
+export function plainFamily(type: number): string {
+  return type === 1 || type === 2 || type === 3 ? `plain-${type}` : 'plain-1';
+}
+
+/** Block indices (bottom to top) for a family: walls, topped by a cap if the family has one. */
+export function autoFill(family: string, height: number): number[] {
+  const wall = BLOCKS.findIndex((b) => b.family === family && b.role === 'wall');
+  if (wall === -1) throw new Error(`Unknown block family: ${family}`);
+  const cap = BLOCKS.findIndex((b) => b.family === family && b.role === 'cap');
+  const out: number[] = [];
+  for (let i = 0; i < height; i++) out.push(i === height - 1 && cap !== -1 ? cap : wall);
+  return out;
+}
+
+/** The legacy building type (1..3) a column is exactly an auto-filled plain building of, else null. */
+export function legacyType(column: readonly number[]): number | null {
+  for (let n = 1; n <= 3; n++) {
+    const fill = autoFill(`plain-${n}`, column.length);
+    if (column.length > 0 && fill.every((v, i) => v === column[i])) return n;
+  }
+  return null;
+}
