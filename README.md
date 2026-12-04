@@ -40,6 +40,8 @@ never reaches a server. Each code carries a **rules version** that pins plane
 speed, bomb speed, plane width and scoring, so an old link keeps playing exactly
 as it did when it was shared, even after the game is retuned. The skin only
 changes the look; if the link's skin is gone, the city plays in `classic`.
+Old links keep working. A city that mixes block kinds uses a longer, newer code
+(format 2). Damage from your bombs is never part of a link.
 
 ## Make your own skin
 
@@ -60,6 +62,9 @@ Pick one with `?skin=<name>` in the address (default `classic`).
    | `font.png` | 16 × `charWidth` by 4 × `charHeight` | ASCII 32–95 in order, 16 per row |
    | `building-<n>-floor.png` | 16×8 | one pair per building type, `n` from 1 |
    | `building-<n>-roof.png` | 16×8 | drawn on top of each building |
+   | `block-<family>-<name>.png` (optional) | 16×8 | list each one in `skin.json` under `"blocks"`; a block you leave out falls back to its family's wall, then to `building-1-floor.png` |
+   | `flames.png` (optional) | 32×8 | 2 frames side by side; drawn on a building after the first hit |
+   | `rubble.png` (optional) | 16×8 | drawn on a building after the second hit |
 
 3. Edit `skin.json`: `name`, `buildingTypes`, `font.charWidth/charHeight`,
    `planeFrames`, `explosionFrames`, `colours.background`, and `palette` (every

@@ -37,6 +37,25 @@ describe('loadSkin', () => {
     expect(skin.background).toBeNull();
   });
 
+  it('treats missing flames and rubble as none', async () => {
+    const { loadImage, fetchJson } = fakes();
+    const skin = await loadSkin('./skins/test/', loadImage, fetchJson);
+    expect(skin.flames).toBeNull();
+    expect(skin.rubble).toBeNull();
+  });
+
+  it('loads flames and rubble when present', async () => {
+    const images: Record<string, { width: number; height: number } | undefined> = { ...goodImages(), 'flames.png': { width: 32, height: 8 }, 'rubble.png': { width: 16, height: 8 } };
+    const loadImage = async (url: string): Promise<FakeImage> => {
+      const img = images[url.split('/').pop()!];
+      if (!img) throw new Error(`404 ${url}`);
+      return { ...img, url };
+    };
+    const skin = await loadSkin('./skins/test/', loadImage, async () => MANIFEST);
+    expect(skin.flames?.url).toBe('./skins/test/flames.png');
+    expect(skin.rubble?.url).toBe('./skins/test/rubble.png');
+  });
+
   it('rejects naming a required file that will not load', async () => {
     const { loadImage, fetchJson } = fakes(['bomb.png']);
     await expect(loadSkin('./skins/test/', loadImage, fetchJson)).rejects.toThrow(/bomb\.png/);

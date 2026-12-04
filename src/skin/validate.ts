@@ -57,7 +57,7 @@ function manifestErrors(m: unknown): string[] {
 function sizeError(file: string, img: ImageLike, m: SkinManifest): string | null {
   const { width: w, height: h } = img;
   const exact = (ew: number, eh: number) => (w === ew && h === eh ? null : `${file}: must be ${ew}×${eh} px, is ${w}×${h}`);
-  if (/^building-\d+-(floor|roof)\.png$/.test(file) || /^block-[a-z0-9-]+\.png$/.test(file) || file === 'ground.png') return exact(CELL_W, CELL_H);
+  if (/^building-\d+-(floor|roof)\.png$/.test(file) || /^block-[a-z0-9-]+\.png$/.test(file) || file === 'ground.png' || file === 'rubble.png') return exact(CELL_W, CELL_H);
   switch (file) {
     case 'plane.png':
       if (h !== CELL_H) return `${file}: must be ${CELL_H} px tall, is ${h}`;
@@ -71,6 +71,8 @@ function sizeError(file: string, img: ImageLike, m: SkinManifest): string | null
       return w % m.explosionFrames === 0 ? null : `${file}: width ${w} does not split into ${m.explosionFrames} frames`;
     case 'font.png':
       return exact(FONT_COLS * m.font.charWidth, FONT_ROWS * m.font.charHeight);
+    case 'flames.png':
+      return exact(2 * CELL_W, CELL_H);
     case 'background.png':
       return exact(SCREEN_W, SCREEN_H);
     default:

@@ -24,6 +24,10 @@ export interface Skin<I extends ImageLike = ImageLike> {
   explosion: I | null;
   ground: I;
   background: I | null;
+  /** 2 frames side by side (32×8), drawn over a column hit once. */
+  flames: I | null;
+  /** 16×8, drawn over a column hit twice or more. */
+  rubble: I | null;
   font: I;
   /** Index 0 = building type 1. */
   buildings: { floor: I; roof: I }[];

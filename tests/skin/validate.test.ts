@@ -61,6 +61,16 @@ describe('validateSkin problems name the file', () => {
     expect(only(validateSkin(MANIFEST, withImage('explosion.png', { width: 30, height: 16 })))).toContain('explosion.png');
   });
 
+  it('accepts flames at 32×8 and rubble at 16×8', () => {
+    const images = { ...goodImages(), 'flames.png': { width: 32, height: 8 }, 'rubble.png': { width: 16, height: 8 } };
+    expect(validateSkin(MANIFEST, images)).toEqual([]);
+  });
+
+  it('reports flames and rubble of the wrong size', () => {
+    expect(only(validateSkin(MANIFEST, withImage('flames.png', { width: 16, height: 8 })))).toBe('flames.png: must be 32×8 px, is 16×8');
+    expect(only(validateSkin(MANIFEST, withImage('rubble.png', { width: 16, height: 16 })))).toBe('rubble.png: must be 16×8 px, is 16×16');
+  });
+
   it('reports a background that is not 320×200', () => {
     expect(only(validateSkin(MANIFEST, withImage('background.png', { width: 320, height: 240 })))).toContain('background.png');
   });

@@ -18,6 +18,9 @@ export interface Challenge {
   score: number;
 }
 
+/** Look of a bombed column: untouched, burning after the first hit, rubble after the next. */
+export type Damage = 0 | 1 | 2;
+
 export interface GameState {
   mode: 'run' | 'single';
   singleCity: City | null;
@@ -36,6 +39,8 @@ export interface GameState {
   buildingTypes: number;
   bomb: { col: number; y: number } | null;
   city: City;
+  /** Per column; cosmetic only, never read by collision, scoring or the bot. */
+  damage: Damage[];
   explosions: Explosion[];
   rngState: number;
   tuning: Tuning;
@@ -72,6 +77,7 @@ export function newGame(opts: NewGameOptions): GameState {
     buildingTypes: opts.buildingTypes,
     bomb: null,
     city: emptyCity(),
+    damage: noDamage(),
     explosions: [],
     rngState: opts.seed,
     tuning: { ...DEFAULT_TUNING, ...opts.tuning },
@@ -182,6 +188,7 @@ function tickLanded(s: GameState, dtMs: number): GameState {
     timerMs: 0,
     level,
     city,
+    damage: noDamage(),
     rngState,
     plane: { x: -s.planeWidth, row: PLANE_START_ROW },
     bomb: null,
@@ -259,11 +266,14 @@ function fallBomb(s: GameState, dtMs: number): GameState {
     heights[col] = h - removed;
     const blocks = s.city.blocks.slice();
     blocks[col] = blocks[col]!.slice(0, heights[col]);
+    const damage = s.damage.slice();
+    damage[col] = heights[col] === 0 ? 0 : damage[col] === 0 ? 1 : 2;
     return {
       ...s,
       bomb: null,
       score: s.score + removed * s.level,
       city: { heights, blocks },
+      damage,
       explosions: [...s.explosions, { x: col * CELL_W, y: topY, ageMs: 0 }],
     };
   }
@@ -284,6 +294,7 @@ function startRun(s: GameState): GameState {
     ...s,
     rngState,
     city,
+    damage: noDamage(),
     clearedRow: null,
     phase: 'playing',
     timerMs: 0,
@@ -329,6 +340,10 @@ function botClears(base: GameState, level: number, city: City, startRow: number)
     s = tickFlying(s, { pressed: !s.bomb && (s.city.heights[col] ?? 0) > 0 }, dt);
   }
   return s.phase === 'clearing';
+}
+
+function noDamage(): Damage[] {
+  return Array<Damage>(COLS).fill(0);
 }
 
 function emptyCity(): City {
