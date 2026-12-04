@@ -1,14 +1,15 @@
 import { newGame, step, type City, type GameState, type NewGameOptions } from '../../src/game/game';
+import { autoFill } from '../../src/game/blocks';
 import { COLS } from '../../src/game/grid';
 
 export const FRAME_MS = 1000 / 60;
 export const OPTS: NewGameOptions = { best: 0, seed: 1, planeWidth: 16, buildingTypes: 3 };
 
-/** City with the given column heights (type 1); everything else empty. */
+/** City with the given column heights (plain-1 blocks); everything else empty. */
 export function cityWith(heights: Record<number, number>): City {
   const h = Array<number>(COLS).fill(0);
   for (const [col, v] of Object.entries(heights)) h[Number(col)] = v;
-  return { heights: h, types: h.map((v) => (v > 0 ? 1 : 0)) };
+  return { heights: h, blocks: h.map((v) => autoFill('plain-1', v)) };
 }
 
 /**

@@ -1,4 +1,4 @@
-import { EXPLOSION_MS, type GameState } from '../game/game';
+import { EXPLOSION_MS, type Damage, type GameState } from '../game/game';
 import { displayName } from '../city/code';
 import type { City } from '../game/city';
 import type { EditorState } from '../editor/editor';
@@ -37,12 +37,17 @@ export function createRenderer(ctx: CanvasRenderingContext2D, skin: Skin<Img>): 
     for (let c = 0; c < COLS; c++) ctx.drawImage(skin.ground, c * CELL_W, GROUND_ROW * CELL_H);
   };
 
-  const city = (cityData: City) => {
+  const city = (cityData: City, damage?: Damage[]) => {
     cityData.heights.forEach((h, c) => {
-      const tiles = skin.buildings[(cityData.types[c] ?? 1) - 1] ?? skin.buildings[0]!;
       for (let k = 0; k < h; k++) {
-        ctx.drawImage(k === h - 1 ? tiles.roof : tiles.floor, c * CELL_W, (GROUND_ROW - 1 - k) * CELL_H);
+        ctx.drawImage(skin.blocks[cityData.blocks[c]![k]!]!, c * CELL_W, (GROUND_ROW - 1 - k) * CELL_H);
       }
+      const d = damage?.[c] ?? 0;
+      if (h === 0 || d === 0) return;
+      const x = c * CELL_W;
+      const y = (GROUND_ROW - h) * CELL_H;
+      if (d === 1 && skin.flames) ctx.drawImage(skin.flames, (Math.floor(frame / 8) % 2) * CELL_W, 0, CELL_W, CELL_H, x, y, CELL_W, CELL_H);
+      if (d === 2 && skin.rubble) ctx.drawImage(skin.rubble, x, y);
     });
   };
 
@@ -137,7 +142,7 @@ export function createRenderer(ctx: CanvasRenderingContext2D, skin: Skin<Img>): 
         if (s.timerMs >= s.tuning.gameOverLockMs) centred('PRESS TO PLAY', 120);
         return;
       }
-      city(s.city);
+      city(s.city, s.damage);
       ground();
       if (s.bomb) ctx.drawImage(skin.bomb, s.bomb.col * CELL_W + (CELL_W - skin.bomb.width) / 2, Math.round(s.bomb.y));
       if (s.phase !== 'crashed') {

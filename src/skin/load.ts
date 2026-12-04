@@ -1,7 +1,8 @@
+import { resolveBlockImages } from './blocks';
 import type { ImageLike, Skin, SkinManifest } from './types';
 import { requiredFiles, validateSkin } from './validate';
 
-const OPTIONAL_FILES = ['explosion.png', 'background.png'];
+const OPTIONAL_FILES = ['explosion.png', 'background.png', 'flames.png', 'rubble.png'];
 
 /**
  * Load and validate the skin folder at `baseUrl` (ending in '/').
@@ -47,10 +48,9 @@ export async function loadSkin<I extends ImageLike>(
     explosion: loaded['explosion.png'] ?? null,
     ground: get('ground.png'),
     background: loaded['background.png'] ?? null,
+    flames: loaded['flames.png'] ?? null,
+    rubble: loaded['rubble.png'] ?? null,
     font: get('font.png'),
-    buildings: Array.from({ length: m.buildingTypes }, (_, i) => ({
-      floor: get(`building-${i + 1}-floor.png`),
-      roof: get(`building-${i + 1}-roof.png`),
-    })),
+    blocks: resolveBlockImages(m, loaded),
   };
 }

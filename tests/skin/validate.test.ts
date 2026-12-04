@@ -9,12 +9,12 @@ describe('validateSkin', () => {
 });
 
 describe('validateSkin style limit', () => {
-  it('rejects more than 63 building types', () => {
-    const errors = validateSkin({ ...MANIFEST, buildingTypes: 64 }, goodImages());
-    expect(errors.some((e) => e.includes('buildingTypes') && e.includes('63'))).toBe(true);
+  it('rejects more than 3 building types', () => {
+    const errors = validateSkin({ ...MANIFEST, buildingTypes: 4 }, goodImages());
+    expect(errors).toContain('skin.json: "buildingTypes" must be at most 3 (plain building styles 1–3)');
   });
-  it('accepts exactly 63 building types in the manifest check', () => {
-    const errors = validateSkin({ ...MANIFEST, buildingTypes: 63 }, goodImages());
+  it('accepts exactly 3 building types in the manifest check', () => {
+    const errors = validateSkin({ ...MANIFEST, buildingTypes: 3 }, goodImages());
     expect(errors.some((e) => e.includes('"buildingTypes"'))).toBe(false);
   });
 });
@@ -61,6 +61,16 @@ describe('validateSkin problems name the file', () => {
     expect(only(validateSkin(MANIFEST, withImage('explosion.png', { width: 30, height: 16 })))).toContain('explosion.png');
   });
 
+  it('accepts flames at 32×8 and rubble at 16×8', () => {
+    const images = { ...goodImages(), 'flames.png': { width: 32, height: 8 }, 'rubble.png': { width: 16, height: 8 } };
+    expect(validateSkin(MANIFEST, images)).toEqual([]);
+  });
+
+  it('reports flames and rubble of the wrong size', () => {
+    expect(only(validateSkin(MANIFEST, withImage('flames.png', { width: 16, height: 8 })))).toBe('flames.png: must be 32×8 px, is 16×8');
+    expect(only(validateSkin(MANIFEST, withImage('rubble.png', { width: 16, height: 16 })))).toBe('rubble.png: must be 16×8 px, is 16×16');
+  });
+
   it('reports a background that is not 320×200', () => {
     expect(only(validateSkin(MANIFEST, withImage('background.png', { width: 320, height: 240 })))).toContain('background.png');
   });
@@ -71,5 +81,30 @@ describe('validateSkin problems name the file', () => {
     expect(errors.length).toBeGreaterThan(0);
     expect(errors[0]).toContain('skin.json');
     expect(validateSkin(null, goodImages())[0]).toContain('skin.json');
+  });
+});
+
+describe('validateSkin blocks', () => {
+  const withBlocks = (blocks: unknown) => ({ ...MANIFEST, blocks }) as unknown;
+  it('still validates clean with no blocks key', () => {
+    expect(validateSkin(MANIFEST, goodImages())).toEqual([]);
+  });
+  it('rejects plain blocks', () => {
+    expect(validateSkin(withBlocks(['plain-1.wall']), goodImages())).toEqual([
+      'skin.json: "blocks" may not list plain blocks (they come from building-<n> files)',
+    ]);
+  });
+  it('rejects unknown blocks', () => {
+    expect(validateSkin(withBlocks(['nope.nothing']), goodImages())).toEqual(['skin.json: "blocks" has unknown block "nope.nothing"']);
+  });
+  it('rejects duplicates', () => {
+    expect(validateSkin(withBlocks(['nope.nothing', 'nope.nothing']), goodImages())).toContain('skin.json: "blocks" lists "nope.nothing" twice');
+  });
+  it('rejects a non-array', () => {
+    expect(validateSkin(withBlocks('plain-1.wall'), goodImages())).toEqual(['skin.json: "blocks" must be a list of block ids']);
+  });
+  it('rejects a block image that is not 16×8', () => {
+    const images = { ...goodImages(), 'block-tower-clock.png': { width: 8, height: 8 } };
+    expect(validateSkin(MANIFEST, images)).toEqual(['block-tower-clock.png: must be 16×8 px, is 8×8']);
   });
 });

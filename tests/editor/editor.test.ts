@@ -7,7 +7,13 @@ describe('editor state', () => {
   it('paint sets column top to touched row', () => {
     const e = paint(newEditor(), 4, 20);
     expect(e.city.heights[4]).toBe(4);
-    expect(e.city.types[4]).toBe(1);
+    expect(e.city.blocks[4]).toEqual([0, 0, 0, 1]);
+  });
+
+  it('paint with style 2 builds plain-2 blocks', () => {
+    const e = paint(setStyle(newEditor(), 2), 4, 21);
+    expect(e.city.heights[4]).toBe(3);
+    expect(e.city.blocks[4]).toEqual([2, 2, 3]);
   });
 
   it('paint clamps to 14 floors and ground empties', () => {
@@ -15,7 +21,7 @@ describe('editor state', () => {
     expect(e.city.heights[4]).toBe(14);
     e = paint(e, 4, 24);
     expect(e.city.heights[4]).toBe(0);
-    expect(e.city.types[4]).toBe(0);
+    expect(e.city.blocks[4]).toEqual([]);
   });
 
   it('ignores columns outside the grid', () => {

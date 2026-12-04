@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { legacyType } from '../../src/game/blocks';
 import { generateCity, type City } from '../../src/game/city';
 
 const total = (c: City) => c.heights.reduce((a, b) => a + b, 0);
@@ -20,8 +21,8 @@ describe('generated cities', () => {
           expect(h).toBeLessThanOrEqual(hi);
         }
         city.heights.forEach((h, c) => {
-          if (h > 0) expect([1, 2, 3]).toContain(city.types[c]);
-          else expect(city.types[c]).toBe(0);
+          if (h > 0) expect([1, 2, 3]).toContain(legacyType(city.blocks[c]!));
+          else expect(city.blocks[c]).toEqual([]);
         });
       }
     }
@@ -40,6 +41,29 @@ describe('generated cities', () => {
   it('lower a single building only when even one is too much', () => {
     const { city } = generateCity(12, opts(5, (c) => total(c) <= 2));
     expect(city.heights.filter((h) => h > 0)).toEqual([2]);
+    city.heights.forEach((h, c) => expect(city.blocks[c]).toHaveLength(h));
+  });
+
+  it('keep one block per floor in every generated city', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      for (let level = 1; level <= 6; level++) {
+        const { city } = generateCity(level, opts(seed, (c) => total(c) <= 60));
+        expect(city.blocks).toHaveLength(city.heights.length);
+        city.heights.forEach((h, c) => expect(city.blocks[c]).toHaveLength(h));
+      }
+    }
+  });
+
+  it('campaign layout is pinned', () => {
+    const isClearable = (c: City) => total(c) <= 60;
+    const out: { heights: number[]; types: number[] }[] = [];
+    for (let seed = 1; seed <= 20; seed++) {
+      for (let level = 1; level <= 6; level++) {
+        const { city } = generateCity(level, opts(seed, isClearable));
+        out.push({ heights: city.heights, types: city.blocks.map((col) => legacyType(col) ?? 0) });
+      }
+    }
+    expect(out).toMatchSnapshot();
   });
 
   it('are the same for the same seed', () => {

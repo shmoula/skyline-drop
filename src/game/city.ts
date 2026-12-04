@@ -1,11 +1,12 @@
+import { autoFill, plainFamily } from './blocks';
 import { COLS, MAX_FLOORS } from './grid';
 import { nextRandom } from './rng';
 
 export interface City {
   /** Floors per column (length COLS); 0 = empty. */
   heights: number[];
-  /** Building type per column, 1..buildingTypes (0 for empty columns). */
-  types: number[];
+  /** Block catalogue indices per column, bottom to top; `blocks[c].length === heights[c]`. */
+  blocks: number[][];
 }
 
 export interface CityOptions {
@@ -52,15 +53,16 @@ export function generateCity(level: number, opts: CityOptions): { city: City; rn
     types[c] = randInt(1, opts.buildingTypes);
   }
   const removalOrder = shuffle(cols);
+  const blocks = heights.map((h, c) => autoFill(plainFamily(types[c]!), h));
 
   const without = (k: number): City => {
     const h = heights.slice();
-    const t = types.slice();
+    const b = blocks.slice();
     for (const c of removalOrder.slice(0, k)) {
       h[c] = 0;
-      t[c] = 0;
+      b[c] = [];
     }
-    return { heights: h, types: t };
+    return { heights: h, blocks: b };
   };
 
   // Fewest removals that pass: binary search (removing buildings only makes it easier),
@@ -80,6 +82,9 @@ export function generateCity(level: number, opts: CityOptions): { city: City; rn
   // Even one building is too much: lower the last one until it passes (1 floor always does).
   const last = without(occupied - 1);
   const c = last.heights.findIndex((h) => h > 0);
-  while (last.heights[c]! > 1 && !opts.isClearable(last)) last.heights[c]! -= 1;
+  while (last.heights[c]! > 1 && !opts.isClearable(last)) {
+    last.heights[c]! -= 1;
+    last.blocks[c] = autoFill(plainFamily(types[c]!), last.heights[c]!);
+  }
   return { city: last, rngState: rng };
 }

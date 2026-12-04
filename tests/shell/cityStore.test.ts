@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { newEditor, paint, recordClear, setName } from '../../src/editor/editor';
+import { autoFill } from '../../src/game/blocks';
 import { loadDraft, readCityBest, saveDraft, writeCityBest } from '../../src/shell/cityStore';
 
 const memory = () => {
@@ -37,6 +38,13 @@ describe('draft storage', () => {
     expect(loadDraft(s)).toBeNull();
     s.setItem('skylinedrop.draft', JSON.stringify({ code: 'zzz', cleared: null }));
     expect(loadDraft(s)).toBeNull();
+  });
+
+  it('loads a draft saved with a format-1 code as auto-filled blocks', () => {
+    const s = memory();
+    const code = '1B' + 'CD' + 'AA'.repeat(19) + '.ABC.0';
+    s.setItem('skylinedrop.draft', JSON.stringify({ code, cleared: null }));
+    expect(loadDraft(s)!.city.blocks[0]).toEqual(autoFill('plain-3', 2));
   });
 
   it('treats an invalid cleared value as null', () => {
