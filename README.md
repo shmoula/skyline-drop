@@ -83,6 +83,11 @@ one character per pixel, the way the classic skin is made:
 - `art/<skin>/<image>.chart` — the pixel rows.
 - `npm run skin:build -- <skin>` writes the PNGs into `public/skins/<skin>/`,
   then run `skin:qa`.
+- `art/<skin>/build.json` — optional `{"extends": "<base>"}` builds the base skin's
+  charts first; charts in your folder with the same name replace them
+  (`"overridesOnly": true` makes a chart that replaces nothing an error).
+- `npm run skin:sheet -- <skin> <out.png>` draws a contact sheet of every block,
+  flames, rubble and explosion to eyeball the art.
 
 If you use scans or AI-generated art, shrink it to the exact size without
 smoothing, snap every colour to your palette, clean up stray pixels, and let

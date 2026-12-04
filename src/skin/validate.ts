@@ -86,8 +86,12 @@ export function validateSkin(manifest: unknown, images: Record<string, ImageLike
   if (errors.length > 0) return errors;
   const m = manifest as SkinManifest;
   for (const file of requiredFiles(m)) if (!images[file]) errors.push(`${file}: missing`);
+  const listed = new Set((m.blocks ?? []).map(blockFile));
   for (const [file, img] of Object.entries(images)) {
     if (!img) continue;
+    if (/^block-[a-z0-9-]+\.png$/.test(file) && !listed.has(file)) {
+      errors.push(`${file}: not listed in skin.json "blocks"`);
+    }
     const e = sizeError(file, img, m);
     if (e) errors.push(e);
   }
