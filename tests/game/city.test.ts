@@ -42,6 +42,18 @@ describe('generated cities', () => {
     expect(city.heights.filter((h) => h > 0)).toEqual([2]);
   });
 
+  it('campaign layout is pinned', () => {
+    const isClearable = (c: City) => total(c) <= 60;
+    const out: { heights: number[]; types: number[] }[] = [];
+    for (let seed = 1; seed <= 20; seed++) {
+      for (let level = 1; level <= 6; level++) {
+        const { city } = generateCity(level, opts(seed, isClearable));
+        out.push({ heights: city.heights, types: city.types });
+      }
+    }
+    expect(out).toMatchSnapshot();
+  });
+
   it('are the same for the same seed', () => {
     expect(generateCity(4, opts(7))).toEqual(generateCity(4, opts(7)));
     expect(generateCity(4, opts(7)).city).not.toEqual(generateCity(4, opts(8)).city);
