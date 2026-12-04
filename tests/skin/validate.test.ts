@@ -73,3 +73,28 @@ describe('validateSkin problems name the file', () => {
     expect(validateSkin(null, goodImages())[0]).toContain('skin.json');
   });
 });
+
+describe('validateSkin blocks', () => {
+  const withBlocks = (blocks: unknown) => ({ ...MANIFEST, blocks }) as unknown;
+  it('still validates clean with no blocks key', () => {
+    expect(validateSkin(MANIFEST, goodImages())).toEqual([]);
+  });
+  it('rejects plain blocks', () => {
+    expect(validateSkin(withBlocks(['plain-1.wall']), goodImages())).toEqual([
+      'skin.json: "blocks" may not list plain blocks (they come from building-<n> files)',
+    ]);
+  });
+  it('rejects unknown blocks', () => {
+    expect(validateSkin(withBlocks(['tower.clock']), goodImages())).toEqual(['skin.json: "blocks" has unknown block "tower.clock"']);
+  });
+  it('rejects duplicates', () => {
+    expect(validateSkin(withBlocks(['tower.clock', 'tower.clock']), goodImages())).toContain('skin.json: "blocks" lists "tower.clock" twice');
+  });
+  it('rejects a non-array', () => {
+    expect(validateSkin(withBlocks('plain-1.wall'), goodImages())).toEqual(['skin.json: "blocks" must be a list of block ids']);
+  });
+  it('rejects a block image that is not 16×8', () => {
+    const images = { ...goodImages(), 'block-tower-clock.png': { width: 8, height: 8 } };
+    expect(validateSkin(MANIFEST, images)).toEqual(['block-tower-clock.png: must be 16×8 px, is 8×8']);
+  });
+});

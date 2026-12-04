@@ -7,6 +7,8 @@ export interface SkinManifest {
   colours: { background: string };
   /** Allowed colours (hex). Used by the art QA script only. */
   palette?: string[];
+  /** Ids of the (non-plain) block images this skin ships, e.g. 'tower.clock'. */
+  blocks?: string[];
 }
 
 /** The only image facts the skin contract cares about. */
@@ -25,4 +27,6 @@ export interface Skin<I extends ImageLike = ImageLike> {
   font: I;
   /** Index 0 = building type 1. */
   buildings: { floor: I; roof: I }[];
+  /** One image per block catalogue index, always full length. */
+  blocks: I[];
 }

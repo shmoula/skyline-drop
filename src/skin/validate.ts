@@ -1,4 +1,5 @@
 import { CELL_H, CELL_W, SCREEN_H, SCREEN_W } from '../game/grid';
+import { blockFile, blockIndex } from '../game/blocks';
 import type { ImageLike, SkinManifest } from './types';
 
 const MAX_PLANE_FRAME_W = 32;
@@ -10,6 +11,7 @@ const FONT_ROWS = 4; // ASCII 32–95
 export function requiredFiles(m: SkinManifest): string[] {
   const files = ['plane.png', 'bomb.png', 'ground.png', 'font.png'];
   for (let n = 1; n <= m.buildingTypes; n++) files.push(`building-${n}-floor.png`, `building-${n}-roof.png`);
+  for (const id of m.blocks ?? []) files.push(blockFile(id));
   return files;
 }
 
@@ -35,6 +37,19 @@ function manifestErrors(m: unknown): string[] {
   if (o.palette !== undefined && !(Array.isArray(o.palette) && o.palette.every((c) => typeof c === 'string'))) {
     errors.push('skin.json: "palette" must be a list of colour strings');
   }
+  if (o.blocks !== undefined) {
+    if (!(Array.isArray(o.blocks) && o.blocks.every((b) => typeof b === 'string'))) {
+      errors.push('skin.json: "blocks" must be a list of block ids');
+    } else {
+      const seen = new Set<string>();
+      for (const id of o.blocks as string[]) {
+        if (/^plain-\d+\./.test(id)) errors.push('skin.json: "blocks" may not list plain blocks (they come from building-<n> files)');
+        else if (blockIndex(id) === -1) errors.push(`skin.json: "blocks" has unknown block "${id}"`);
+        if (seen.has(id)) errors.push(`skin.json: "blocks" lists "${id}" twice`);
+        seen.add(id);
+      }
+    }
+  }
   return errors;
 }
 
@@ -42,7 +57,7 @@ function manifestErrors(m: unknown): string[] {
 function sizeError(file: string, img: ImageLike, m: SkinManifest): string | null {
   const { width: w, height: h } = img;
   const exact = (ew: number, eh: number) => (w === ew && h === eh ? null : `${file}: must be ${ew}×${eh} px, is ${w}×${h}`);
-  if (/^building-\d+-(floor|roof)\.png$/.test(file) || file === 'ground.png') return exact(CELL_W, CELL_H);
+  if (/^building-\d+-(floor|roof)\.png$/.test(file) || /^block-[a-z0-9-]+\.png$/.test(file) || file === 'ground.png') return exact(CELL_W, CELL_H);
   switch (file) {
     case 'plane.png':
       if (h !== CELL_H) return `${file}: must be ${CELL_H} px tall, is ${h}`;

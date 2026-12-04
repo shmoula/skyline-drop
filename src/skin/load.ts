@@ -1,3 +1,4 @@
+import { resolveBlockImages } from './blocks';
 import type { ImageLike, Skin, SkinManifest } from './types';
 import { requiredFiles, validateSkin } from './validate';
 
@@ -52,5 +53,6 @@ export async function loadSkin<I extends ImageLike>(
       floor: get(`building-${i + 1}-floor.png`),
       roof: get(`building-${i + 1}-roof.png`),
     })),
+    blocks: resolveBlockImages(m, loaded),
   };
 }
