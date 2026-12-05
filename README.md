@@ -47,6 +47,7 @@ Old links keep working. A city that mixes block kinds uses a longer, newer code
 
 The whole look comes from a skin folder: a few small PNGs plus `skin.json`.
 Pick one with `?skin=<name>` in the address (default `classic`).
+Try `?skin=knit` for the green-on-black look.
 
 1. Copy `public/skins/classic` to `public/skins/<your-name>` (lower-case
    letters, digits and `-` only).
@@ -86,6 +87,7 @@ one character per pixel, the way the classic skin is made:
 - `art/<skin>/build.json` — optional `{"extends": "<base>"}` builds the base skin's
   charts first; charts in your folder with the same name replace them
   (`"overridesOnly": true` makes a chart that replaces nothing an error).
+  `art/knit` works this way: it extends `classic` and redraws only what green on black loses.
 - `npm run skin:sheet -- <skin> <out.png>` draws a contact sheet of every block,
   flames, rubble and explosion to eyeball the art.
 

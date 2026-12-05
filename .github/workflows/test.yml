@@ -18,4 +18,5 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run skin:qa -- classic
+      - run: npm run skin:qa -- knit
       - run: npm run build
