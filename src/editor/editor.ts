@@ -96,15 +96,29 @@ export interface Cell {
   row: number;
 }
 
-/** Cells after `from` up to and including `to`, stepping along the line between them (no duplicates). */
+/**
+ * Every cell the segment from the centre of `from` to the centre of `to` passes through, after `from`
+ * and up to and including `to`. Each step moves one column or one row, so no crossed cell is skipped;
+ * where the segment passes exactly through a corner, the column step comes first.
+ */
 function cellsBetween(from: Cell, to: Cell): Cell[] {
-  const steps = Math.max(Math.abs(to.col - from.col), Math.abs(to.row - from.row));
+  const nx = Math.abs(to.col - from.col);
+  const ny = Math.abs(to.row - from.row);
+  const sx = Math.sign(to.col - from.col);
+  const sy = Math.sign(to.row - from.row);
   const cells: Cell[] = [];
-  for (let i = 1; i <= steps; i++) {
-    const col = Math.round(from.col + ((to.col - from.col) * i) / steps);
-    const row = Math.round(from.row + ((to.row - from.row) * i) / steps);
-    const last = cells[cells.length - 1] ?? from;
-    if (last.col !== col || last.row !== row) cells.push({ col, row });
+  let { col, row } = from;
+  for (let ix = 0, iy = 0; ix < nx || iy < ny; ) {
+    // Which boundary does the segment reach first: the next column line at (ix + 0.5) / nx of the way,
+    // or the next row line at (iy + 0.5) / ny? Compared without division.
+    if ((1 + 2 * ix) * ny <= (1 + 2 * iy) * nx && ix < nx) {
+      col += sx;
+      ix++;
+    } else {
+      row += sy;
+      iy++;
+    }
+    cells.push({ col, row });
   }
   return cells;
 }

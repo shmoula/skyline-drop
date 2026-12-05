@@ -248,13 +248,33 @@ describe('applyStroke', () => {
     expect(e.city.heights[5]).toBe(5);
   });
 
-  it('paints every cell on the line, skipping the start', () => {
+  /** Paint a stroke over a block of 8-floor columns; returns the painted cells as "col:floor". */
+  const paintStroke = (from: { col: number; row: number }, to: { col: number; row: number }) => {
     let city = newEditor();
-    for (let c = 2; c <= 6; c++) city = drawColumn(city, c, G - 8);
+    for (let c = 0; c <= 8; c++) city = drawColumn(city, c, G - 8);
     const brush = blockIndex('plain-3.wall');
-    const e = applyStroke(setBrush(setMode(city, 'paint'), brush), { col: 5, row: G - 1 }, { col: 4, row: G - 4 });
-    const painted = e.city.blocks.flatMap((col, c) => col.flatMap((b, k) => (b === brush ? [`${c}:${k}`] : [])));
-    expect(painted.sort()).toEqual(['4:2', '4:3', '5:1']);
+    const e = applyStroke(setBrush(setMode(city, 'paint'), brush), from, to);
+    return e.city.blocks.flatMap((col, c) => col.flatMap((b, k) => (b === brush ? [`${c}:${k}`] : []))).sort();
+  };
+
+  it('paints every cell the line crosses, skipping the start (column first at a corner)', () => {
+    // From (5, floor 0) to (4, floor 3): the line passes exactly through a corner after floor 1.
+    expect(paintStroke({ col: 5, row: G - 1 }, { col: 4, row: G - 4 })).toEqual(['4:1', '4:2', '4:3', '5:1']);
+  });
+
+  it('paints a crossed cell that rounding would skip on a shallow stroke', () => {
+    // (2,22) -> (4,21) also crosses (3,21).
+    expect(paintStroke({ col: 2, row: 22 }, { col: 4, row: 21 })).toEqual(['3:1', '3:2', '4:2']);
+  });
+
+  it('paints a crossed cell that rounding would skip on a steep stroke', () => {
+    // (2,22) -> (3,18) also crosses (2,20).
+    expect(paintStroke({ col: 2, row: 22 }, { col: 3, row: 18 })).toEqual(['2:2', '2:3', '3:3', '3:4', '3:5']);
+  });
+
+  it('paints straight strokes cell by cell', () => {
+    expect(paintStroke({ col: 1, row: 22 }, { col: 4, row: 22 })).toEqual(['2:1', '3:1', '4:1']);
+    expect(paintStroke({ col: 1, row: 22 }, { col: 1, row: 19 })).toEqual(['1:2', '1:3', '1:4']);
   });
 
   it('does nothing in stamp mode', () => {

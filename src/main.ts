@@ -314,16 +314,22 @@ async function start(): Promise<void> {
     };
 
     // Pointer down applies the current tool; moving with the main button held continues the stroke.
+    // A stroke belongs to the pointer that started it: other touches are ignored until it ends, so
+    // interpolation never joins two fingers' paths.
+    let strokePointer: number | null = null;
     let lastCell: Cell | null = null;
     screen.addEventListener('pointerdown', (ev) => {
       if (state !== null || !editor) return;
       ev.preventDefault();
+      if (strokePointer !== null && strokePointer !== ev.pointerId) return;
+      strokePointer = ev.pointerId;
       screen.setPointerCapture(ev.pointerId);
       const cell = cellAt(ev);
       lastCell = cell;
       if (cell) update(applyAt(editor, cell.col, cell.row));
     });
     screen.addEventListener('pointermove', (ev) => {
+      if (ev.pointerId !== strokePointer) return;
       if (state !== null || !editor || !(ev.buttons & 1)) {
         lastCell = null;
         return;
@@ -332,6 +338,14 @@ async function start(): Promise<void> {
       if (cell) update(applyStroke(editor, lastCell, cell));
       lastCell = cell;
     });
+    const endStroke = (ev: PointerEvent) => {
+      if (ev.pointerId !== strokePointer) return;
+      strokePointer = null;
+      lastCell = null;
+    };
+    screen.addEventListener('pointerup', endStroke);
+    screen.addEventListener('pointercancel', endStroke);
+    screen.addEventListener('lostpointercapture', endStroke);
 
     // The loupe follows a touch in Paint mode; mouse and pen never show it.
     const trackFinger = (ev: PointerEvent) => {
