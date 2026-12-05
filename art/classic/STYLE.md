@@ -52,7 +52,7 @@ top in the order of the catalogue in `src/game/blocks.ts`.
   columns, so neighbouring columns join. Every other block leaves columns 0
   and 15 transparent, the same rule as the buildings.
 - Stacked blocks line up on the same outline columns as the wall.
-- Caps and features may narrow towards the top (spires, domes).
+- Caps and features may narrow towards the top or overhang slightly (eaves, an onion bulge).
 - A feature must still read as part of its family's wall below it.
 
 Families:

@@ -104,5 +104,5 @@ The build uses relative paths, so it works from any sub-path.
 ## License
 
 Code: [MIT](LICENSE). Skins carry their own license in their `CREDITS.md` —
-the bundled `classic` skin is CC0. If you contribute a skin, state its license
+the bundled `classic` and `knit` skins are CC0. If you contribute a skin, state its license
 there.
