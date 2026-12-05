@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { newEditor, paint, recordClear, setName } from '../../src/editor/editor';
-import { autoFill } from '../../src/game/blocks';
+import { drawColumn, newEditor, recordClear, setBrush, setFamily, setMode, setName, setStamp } from '../../src/editor/editor';
+import { autoFill, blockIndex } from '../../src/game/blocks';
 import { loadDraft, readCityBest, saveDraft, writeCityBest } from '../../src/shell/cityStore';
 
 const memory = () => {
@@ -18,16 +18,56 @@ const throwing = {
 describe('draft storage', () => {
   it('round-trips a draft', () => {
     const s = memory();
-    const e = recordClear(setName(paint(newEditor(), 4, 20), 'abc'), 300);
+    const e = recordClear(setName(drawColumn(newEditor(), 4, 20), 'abc'), 300);
     saveDraft(s, e);
     expect(loadDraft(s)).toEqual(e);
   });
 
   it('round-trips an uncleared draft', () => {
     const s = memory();
-    const e = paint(newEditor(), 4, 20);
+    const e = drawColumn(newEditor(), 4, 20);
     saveDraft(s, e);
     expect(loadDraft(s)).toEqual(e);
+  });
+
+  it('round-trips mode, family, brush and stamp', () => {
+    const s = memory();
+    const e = setStamp(setMode(setBrush(setFamily(drawColumn(newEditor(), 4, 20), 'fortress'), blockIndex('tower.clock')), 'paint'), 'plant');
+    saveDraft(s, e);
+    expect(loadDraft(s)).toEqual(e);
+  });
+
+  it('restores a legacy style draft as the plain family with its city', () => {
+    const s = memory();
+    const e = drawColumn(newEditor(), 4, 20);
+    saveDraft(s, e);
+    const { code } = JSON.parse(s.getItem('skylinedrop.draft') as string);
+    s.setItem('skylinedrop.draft', JSON.stringify({ code, cleared: null, style: 2 }));
+    const d = loadDraft(s)!;
+    expect(d.family).toBe('plain-2');
+    expect(d.brush).toBe(blockIndex('plain-2.wall'));
+    expect(d.mode).toBe('draw');
+    expect(d.city).toEqual(e.city);
+  });
+
+  it('falls back to defaults for garbage fields', () => {
+    const s = memory();
+    const e = drawColumn(newEditor(), 4, 20);
+    saveDraft(s, e);
+    const { code } = JSON.parse(s.getItem('skylinedrop.draft') as string);
+    for (const bad of [
+      { mode: 'fly', family: 'nope', brush: 99, stamp: 'nope' },
+      { mode: 3, family: 7, brush: 'x', stamp: null },
+      { mode: 'paint', family: 'tower', brush: 1.5, stamp: 'plant' },
+    ]) {
+      s.setItem('skylinedrop.draft', JSON.stringify({ code, cleared: null, ...bad }));
+      const d = loadDraft(s)!;
+      expect(d.mode).toBe(bad.mode === 'paint' ? 'paint' : 'draw');
+      expect(d.family).toBe(bad.family === 'tower' ? 'tower' : 'plain-1');
+      expect(d.brush).toBe(blockIndex(bad.family === 'tower' ? 'tower.wall' : 'plain-1.wall'));
+      expect(d.stamp).toBe(bad.stamp === 'plant' ? 'plant' : 'clock-tower');
+      expect(d.city).toEqual(e.city);
+    }
   });
 
   it('returns null for missing or garbage data', () => {
@@ -49,7 +89,7 @@ describe('draft storage', () => {
 
   it('treats an invalid cleared value as null', () => {
     const s = memory();
-    saveDraft(s, recordClear(paint(newEditor(), 4, 20), 300));
+    saveDraft(s, recordClear(drawColumn(newEditor(), 4, 20), 300));
     const raw = JSON.parse(s.getItem('skylinedrop.draft') as string);
     s.setItem('skylinedrop.draft', JSON.stringify({ ...raw, cleared: -3 }));
     expect(loadDraft(s)?.clearedScore).toBeNull();
@@ -57,7 +97,7 @@ describe('draft storage', () => {
 
   it('drops the cleared score when the draft was cleared under other rules', async () => {
     const s = memory();
-    saveDraft(s, recordClear(paint(newEditor(), 4, 20), 300));
+    saveDraft(s, recordClear(drawColumn(newEditor(), 4, 20), 300));
     vi.resetModules();
     vi.doMock('../../src/game/rules', async (orig) => {
       const real = await orig<typeof import('../../src/game/rules')>();
@@ -83,7 +123,7 @@ describe('draft storage', () => {
 
   it('saves the draft name without trailing spaces', () => {
     const s = memory();
-    saveDraft(s, setName(paint(newEditor(), 4, 20), 'ab '));
+    saveDraft(s, setName(drawColumn(newEditor(), 4, 20), 'ab '));
     expect(loadDraft(s)?.name).toBe('AB');
   });
 

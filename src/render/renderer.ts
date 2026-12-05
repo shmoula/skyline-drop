@@ -10,7 +10,7 @@ export const GAME_TITLE = 'SKYLINE DROP';
 type Img = CanvasImageSource & ImageLike;
 
 /** Draws a GameState onto a 320×200 context using the active skin. Holds no game logic. */
-export function createRenderer(ctx: CanvasRenderingContext2D, skin: Skin<Img>): { draw(s: GameState): void; drawEditor(e: EditorState, check: 'clearable' | 'too-hard' | 'empty'): void } {
+export function createRenderer(ctx: CanvasRenderingContext2D, skin: Skin<Img>): { draw(s: GameState): void; drawEditor(e: EditorState, check: 'clearable' | 'too-hard' | 'empty'): void; lineColour: string } {
   const { manifest: m } = skin;
   const cw = m.font.charWidth;
   const ch = m.font.charHeight;
@@ -77,8 +77,11 @@ export function createRenderer(ctx: CanvasRenderingContext2D, skin: Skin<Img>): 
     };
     return 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255) < 0.5;
   };
+  /** The editor's guide line colour: white on dark skins, black on light ones. */
+  const lineColour = isDark(m.colours.background) ? '#FFF' : '#000';
 
   return {
+    lineColour,
     drawEditor(e, check) {
       frame++;
       background();
@@ -86,7 +89,7 @@ export function createRenderer(ctx: CanvasRenderingContext2D, skin: Skin<Img>): 
       const label = check === 'clearable' ? 'CLEARABLE' : check === 'too-hard' ? 'TOO HARD' : '';
       if (label) text(label, SCREEN_W - 8 - label.length * cw, 4);
       ctx.save();
-      ctx.strokeStyle = isDark(m.colours.background) ? '#FFF' : '#000';
+      ctx.strokeStyle = lineColour;
       ctx.lineWidth = 1;
       ctx.setLineDash([4, 4]);
       const y = (GROUND_ROW - MAX_FLOORS) * CELL_H + 0.5;
