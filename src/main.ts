@@ -18,6 +18,7 @@ import { loadDraft, readCityBest, saveDraft, writeCityBest } from './shell/cityS
 import { advanceClock, STEP_MS } from './shell/clock';
 import { createEditorBar } from './shell/editorBar';
 import { createButton } from './shell/input';
+import { createLoupe } from './shell/loupe';
 import { parseRoute, shareUrl } from './shell/route';
 import { fitViewport } from './shell/viewport';
 import { loadSkin } from './skin/load';
@@ -130,6 +131,13 @@ async function start(): Promise<void> {
   offscreen.width = SCREEN_W;
   offscreen.height = SCREEN_H;
   const renderer = createRenderer(offscreen.getContext('2d')!, skin);
+  const loupe = createLoupe(document.getElementById('loupe') as HTMLCanvasElement, renderer.lineColour);
+  // The touch being magnified (edit mode, Paint only): its client position and the cell under it, unclamped.
+  let finger: { id: number; x: number; y: number; col: number; row: number } | null = null;
+  const hideLoupe = () => {
+    finger = null;
+    loupe.hide();
+  };
 
   const fit = () => {
     const barH = bar.hidden ? 0 : bar.offsetHeight;
@@ -296,13 +304,19 @@ async function start(): Promise<void> {
       });
     };
 
+    /** The grid cell under the pointer, which may lie off the picture. */
+    const rawCellAt = (ev: PointerEvent): { col: number; row: number } => {
+      const rect = screen.getBoundingClientRect();
+      return {
+        col: Math.floor(((ev.clientX - rect.left) / rect.width) * COLS),
+        row: Math.floor(((ev.clientY - rect.top) / rect.height) * ROWS),
+      };
+    };
     /** The grid cell under the pointer, or null when it is off the picture. */
     const cellAt = (ev: PointerEvent): { col: number; row: number } | null => {
-      const rect = screen.getBoundingClientRect();
-      const fx = (ev.clientX - rect.left) / rect.width;
-      const fy = (ev.clientY - rect.top) / rect.height;
-      if (fx < 0 || fx >= 1 || fy < 0 || fy >= 1) return null;
-      return { col: Math.floor(fx * COLS), row: Math.floor(fy * ROWS) };
+      const { col, row } = rawCellAt(ev);
+      if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return null;
+      return { col, row };
     };
 
     /** Draw every column from `from` to `to`: fast drags deliver sparse moves, so fill the columns between. */
@@ -349,6 +363,22 @@ async function start(): Promise<void> {
       }
       lastCell = cell;
     });
+
+    // The loupe follows a touch in Paint mode; mouse and pen never show it.
+    const trackFinger = (ev: PointerEvent) => {
+      finger = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, ...rawCellAt(ev) };
+    };
+    screen.addEventListener('pointerdown', (ev) => {
+      if (state === null && editor?.mode === 'paint' && ev.pointerType === 'touch') trackFinger(ev);
+    });
+    screen.addEventListener('pointermove', (ev) => {
+      if (finger?.id === ev.pointerId) trackFinger(ev);
+    });
+    const releaseFinger = (ev: PointerEvent) => {
+      if (finger?.id === ev.pointerId) hideLoupe();
+    };
+    screen.addEventListener('pointerup', releaseFinger);
+    screen.addEventListener('pointercancel', releaseFinger);
 
     showEditor();
     runCheck();
@@ -410,6 +440,11 @@ async function start(): Promise<void> {
     }
     out.imageSmoothingEnabled = false;
     out.drawImage(offscreen, 0, 0, screen.width, screen.height);
+    if (finger) {
+      // Leaving the editor or switching away from Paint ends the loupe, even mid-touch.
+      if (current === null && editor?.mode === 'paint') loupe.draw(offscreen, finger.col, finger.row, finger.x, finger.y);
+      else hideLoupe();
+    }
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
