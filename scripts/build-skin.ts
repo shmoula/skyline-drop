@@ -5,10 +5,11 @@
  * art/<skin>/build.json, see charts.ts) and art/<skin>/legend.json (char → hex),
  * writes public/skins/<skin>/<chart name>.png. '.' is transparent.
  */
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PNG } from 'pngjs';
 import { collectCharts } from './charts';
+import { parseHex } from './skin-pixels';
 
 const skin = process.argv[2];
 if (!skin || !/^[a-z0-9-]+$/.test(skin)) {
@@ -30,7 +31,7 @@ if (badLegend.length > 0) {
 
 let charts: Map<string, string>;
 try {
-  charts = collectCharts('art', skin, (d) => readdirSync(d), existsSync, (p) => readFileSync(p, 'utf8'));
+  charts = collectCharts('art', skin);
 } catch (e) {
   console.error((e as Error).message);
   process.exit(1);
@@ -58,10 +59,7 @@ for (const [name, path] of [...charts].sort(([a], [b]) => (a < b ? -1 : 1))) {
         failed = true;
         return;
       }
-      png.data[i] = parseInt(hex.slice(1, 3), 16);
-      png.data[i + 1] = parseInt(hex.slice(3, 5), 16);
-      png.data[i + 2] = parseInt(hex.slice(5, 7), 16);
-      png.data[i + 3] = 255;
+      png.data.set([...parseHex(hex), 255], i);
     }),
   );
   const out = join(outDir, `${name}.png`);

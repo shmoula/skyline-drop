@@ -85,8 +85,8 @@ one character per pixel, the way the classic skin is made:
 - `npm run skin:build -- <skin>` writes the PNGs into `public/skins/<skin>/`,
   then run `skin:qa`.
 - `art/<skin>/build.json` — optional `{"extends": "<base>"}` builds the base skin's
-  charts first; charts in your folder with the same name replace them
-  (`"overridesOnly": true` makes a chart that replaces nothing an error).
+  charts first; charts in your folder with the same name replace them (a chart
+  that replaces nothing is an error).
   `art/knit` works this way: it extends `classic` and redraws only what green on black loses.
 - `npm run skin:sheet -- <skin> <out.png>` draws a contact sheet of every block,
   flames, rubble and explosion to eyeball the art.

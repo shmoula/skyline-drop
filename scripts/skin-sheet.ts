@@ -10,15 +10,9 @@ import { PNG } from 'pngjs';
 import { BLOCKS, type BlockDef } from '../src/game/blocks';
 import { loadSkin } from '../src/skin/load';
 import type { Skin } from '../src/skin/types';
-import type { RgbaImage } from './skin-pixels';
+import { parseHex, type RgbaImage } from './skin-pixels';
 
 const GAP = 2;
-
-const parseHex = (hex: string): [number, number, number] => [
-  parseInt(hex.slice(1, 3), 16),
-  parseInt(hex.slice(3, 5), 16),
-  parseInt(hex.slice(5, 7), 16),
-];
 
 /** Copy `src` (or one frame of it) onto `dst` at (dx, dy), skipping transparent pixels. */
 function blit(dst: RgbaImage, src: RgbaImage, dx: number, dy: number, srcX = 0, w = src.width - srcX): void {
@@ -31,20 +25,14 @@ function blit(dst: RgbaImage, src: RgbaImage, dx: number, dy: number, srcX = 0, 
   }
 }
 
-/** A cell of the sheet: an image, or one frame of it, drawn over optional underlays. */
+/** A cell of the sheet: `w` columns of `img` from `srcX` (one frame), drawn over `under` if given. */
 interface Cell {
+  img: RgbaImage;
+  srcX: number;
   w: number;
-  h: number;
-  draw: (dst: RgbaImage, x: number, y: number) => void;
+  under?: RgbaImage;
 }
-const cellOf = (img: RgbaImage, srcX = 0, w = img.width, under?: RgbaImage): Cell => ({
-  w,
-  h: img.height,
-  draw: (dst, x, y) => {
-    if (under) blit(dst, under, x, y);
-    blit(dst, img, x, y, srcX, w);
-  },
-});
+const cellOf = (img: RgbaImage, srcX = 0, w = img.width, under?: RgbaImage): Cell => ({ img, srcX, w, under });
 
 /**
  * Lay out a skin as a sheet: one row per family in catalogue order (plain
@@ -69,7 +57,7 @@ export function composeSheet(skin: Skin<RgbaImage>, catalogue: readonly BlockDef
   if (extras.length > 0) rows.push(extras);
 
   const rowW = (r: Cell[]) => r.reduce((n, c) => n + c.w, 0) + GAP * (r.length - 1);
-  const rowH = (r: Cell[]) => Math.max(...r.map((c) => c.h));
+  const rowH = (r: Cell[]) => Math.max(...r.map((c) => c.img.height));
   const w = Math.max(...rows.map(rowW));
   const h = rows.reduce((n, r) => n + rowH(r), 0) + GAP * (rows.length - 1);
 
@@ -80,7 +68,8 @@ export function composeSheet(skin: Skin<RgbaImage>, catalogue: readonly BlockDef
   for (const r of rows) {
     let x = 0;
     for (const c of r) {
-      c.draw(flat, x, y);
+      if (c.under) blit(flat, c.under, x, y);
+      blit(flat, c.img, x, y, c.srcX, c.w);
       x += c.w + GAP;
     }
     y += rowH(r) + GAP;
