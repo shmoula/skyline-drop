@@ -96,6 +96,15 @@ describe('draw mode', () => {
     expect(drawColumn(painted, 3, GROUND_ROW - 3)).toBe(painted);
   });
 
+  it('keeps a mixed column with a block painted from another family', () => {
+    const tower = drawColumn(setFamily(newEditor(), 'tower'), 3, GROUND_ROW - 6);
+    const painted = paintBlock(setBrush(tower, blockIndex('cathedral.wall')), 3, GROUND_ROW - 3);
+    expect(painted).not.toBe(tower);
+    expect(drawColumn(painted, 3, GROUND_ROW - 6)).toBe(painted);
+    const taller = drawColumn(painted, 3, GROUND_ROW - 7);
+    expect(taller.city.blocks[3]).toEqual(autoFill('tower', 7));
+  });
+
   it('keeps a painted column in another family at the same height', () => {
     const e = drawColumn(setFamily(newEditor(), 'tower'), 3, GROUND_ROW - 6);
     expect(drawColumn(setFamily(e, 'tower'), 3, GROUND_ROW - 6)).toBe(e);

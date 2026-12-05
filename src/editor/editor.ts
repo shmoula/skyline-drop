@@ -1,4 +1,4 @@
-import { autoFill, BLOCKS, FAMILIES, familyOf } from '../game/blocks';
+import { autoFill, BLOCKS, FAMILIES } from '../game/blocks';
 import { stampById } from './stamps';
 import { foldName, type SharedCity } from '../city/code';
 import type { City } from '../game/city';
@@ -45,13 +45,18 @@ function sameColumn(a: readonly number[], b: readonly number[]): boolean {
   return a.length === b.length && a.every((x, i) => x === b[i]);
 }
 
+/** True when at least one block of the column belongs to the family. */
+function hasFamily(column: readonly number[], family: string): boolean {
+  return column.some((i) => BLOCKS[i]?.family === family);
+}
+
 /** Set a column's height from the touched row, filled by the family; returns `e` itself when nothing changes. */
 export function drawColumn(e: EditorState, col: number, row: number): EditorState {
   if (!validCol(col)) return e;
   const height = Math.max(0, Math.min(MAX_FLOORS, GROUND_ROW - row));
   const old = e.city.blocks[col]!;
   const column = autoFill(e.family, height);
-  if (e.city.heights[col] === height && (sameColumn(old, column) || familyOf(old) === e.family)) return e;
+  if (e.city.heights[col] === height && (sameColumn(old, column) || hasFamily(old, e.family))) return e;
   const heights = e.city.heights.slice();
   const blocks = e.city.blocks.slice();
   heights[col] = height;
