@@ -1,5 +1,7 @@
 import { decodeCityAllowEmpty, encodeCity } from '../city/code';
-import type { EditorState } from '../editor/editor';
+import { newEditor, wallOf, type EditorState } from '../editor/editor';
+import { stampById } from '../editor/stamps';
+import { BLOCKS, FAMILIES, plainFamily } from '../game/blocks';
 import { CURRENT_RULES } from '../game/rules';
 
 export const DRAFT_KEY = 'skylinedrop.draft';
@@ -9,7 +11,7 @@ const CITY_BEST_PREFIX = 'skylinedrop.city.';
 export function saveDraft(storage: Pick<Storage, 'setItem'> | null, e: EditorState): void {
   try {
     const code = encodeCity({ rules: CURRENT_RULES, city: e.city, name: e.name.trimEnd(), score: 0 });
-    storage?.setItem(DRAFT_KEY, JSON.stringify({ code, cleared: e.clearedScore, style: e.style }));
+    storage?.setItem(DRAFT_KEY, JSON.stringify({ code, cleared: e.clearedScore, mode: e.mode, family: e.family, brush: e.brush, stamp: e.stamp }));
   } catch {
     // Losing a draft is not worth interrupting the editor.
   }
@@ -22,14 +24,31 @@ export function loadDraft(storage: Pick<Storage, 'getItem'> | null): EditorState
     if (!raw) return null;
     const parsed: unknown = JSON.parse(raw);
     if (typeof parsed !== 'object' || parsed === null) return null;
-    const { code, cleared, style } = parsed as Record<string, unknown>;
+    const { code, cleared, style, mode, family, brush, stamp } = parsed as Record<string, unknown>;
     if (typeof code !== 'string') return null;
     const shared = decodeCityAllowEmpty(code);
     if (!shared) return null;
     const clearedScore =
       shared.rules === CURRENT_RULES && typeof cleared === 'number' && Number.isInteger(cleared) && cleared >= 0 ? cleared : null;
-    const st = typeof style === 'number' && Number.isInteger(style) && style >= 1 ? style : 1;
-    return { city: shared.city, style: st, name: shared.name, clearedScore };
+    const defaults = newEditor();
+    const restoredFamily =
+      typeof family === 'string' && FAMILIES.includes(family)
+        ? family
+        : family === undefined && typeof style === 'number' && Number.isInteger(style)
+          ? plainFamily(style)
+          : defaults.family;
+    return {
+      city: shared.city,
+      mode: mode === 'draw' || mode === 'paint' || mode === 'stamp' ? mode : defaults.mode,
+      family: restoredFamily,
+      brush:
+        typeof brush === 'number' && Number.isInteger(brush) && brush >= 0 && brush < BLOCKS.length
+          ? brush
+          : wallOf(restoredFamily),
+      stamp: typeof stamp === 'string' && stampById(stamp) ? stamp : defaults.stamp,
+      name: shared.name,
+      clearedScore,
+    };
   } catch {
     return null;
   }

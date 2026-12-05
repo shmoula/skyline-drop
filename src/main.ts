@@ -5,10 +5,10 @@ import {
   canShare,
   clearAll,
   newEditor,
-  paint,
+  applyAt,
   recordClear,
   setName,
-  setStyle,
+  setFamily,
   toShared,
   type EditorState,
 } from './editor/editor';
@@ -106,11 +106,9 @@ function swatch(skin: Skin<Img>, type: number): HTMLCanvasElement {
   return c;
 }
 
-/** The restored draft, with its style clamped to what this skin has. */
-function restoreDraft(storage: Storage | null, buildingTypes: number): EditorState {
-  const draft = loadDraft(storage);
-  if (!draft) return newEditor();
-  return setStyle(draft, Math.min(Math.max(draft.style, 1), buildingTypes));
+/** The restored draft, or a fresh editor. */
+function restoreDraft(storage: Storage | null): EditorState {
+  return loadDraft(storage) ?? newEditor();
 }
 
 async function start(): Promise<void> {
@@ -236,7 +234,7 @@ async function start(): Promise<void> {
       { writeBest: (b) => writeCityBest(storage, key, b) },
     );
   } else {
-    editor = restoreDraft(storage, skin.manifest.buildingTypes);
+    editor = restoreDraft(storage);
     let checkTimer: ReturnType<typeof setTimeout> | null = null;
     const runCheck = () => {
       checkTimer = null;
@@ -248,7 +246,7 @@ async function start(): Promise<void> {
     };
 
     const swatches = Array.from({ length: skin.manifest.buildingTypes }, (_, i) => {
-      const b = button('', () => update(setStyle(editor!, i + 1)));
+      const b = button('', () => update(setFamily(editor!, `plain-${i + 1}`)));
       b.className = 'swatch';
       b.title = `Style ${i + 1}`;
       b.append(swatch(skin, i + 1));
@@ -277,7 +275,7 @@ async function start(): Promise<void> {
 
     const refreshBar = () => {
       const e = editor!;
-      swatches.forEach((b, i) => b.setAttribute('aria-pressed', String(e.style === i + 1)));
+      swatches.forEach((b, i) => b.setAttribute('aria-pressed', String(e.family === `plain-${i + 1}`)));
       playBtn.disabled = !canPlay(e);
       shareBtn.disabled = !canShare(e);
       shareBtn.title = canShare(e) ? '' : 'Clear your city first to share it';
@@ -356,9 +354,9 @@ async function start(): Promise<void> {
       const span = Math.abs(col - from.col);
       for (let i = 1; i <= span; i++) {
         const c = from.col + Math.sign(col - from.col) * i;
-        next = paint(next, c, Math.round(from.row + ((row - from.row) * i) / span));
+        next = applyAt(next, c, Math.round(from.row + ((row - from.row) * i) / span));
       }
-      if (span === 0) next = paint(next, col, row);
+      if (span === 0) next = applyAt(next, col, row);
       lastCell = { col, row };
       update(next);
     };
