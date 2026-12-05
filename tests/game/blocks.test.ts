@@ -5,6 +5,9 @@ import {
   autoFill,
   blockFile,
   blockIndex,
+  FAMILIES,
+  RECIPES,
+  familyOf,
   legacyType,
   plainFamily,
 } from '../../src/game/blocks';
@@ -98,9 +101,73 @@ describe('block catalogue: new families', () => {
     }
   });
 
-  it('auto-fills a new family with walls and its cap', () => {
-    expect(autoFill('tower', 3)).toEqual([
-      blockIndex('tower.wall'), blockIndex('tower.wall'), blockIndex('tower.spire'),
+});
+
+describe('fill recipes', () => {
+  const ids = (family: string, h: number) => autoFill(family, h).map((i) => BLOCKS[i]!.id);
+
+  it('lists the families in catalogue order', () => {
+    expect(FAMILIES).toEqual([
+      'plain-1', 'plain-2', 'plain-3', 'tower', 'cathedral', 'refinery', 'plant', 'datacenter', 'fortress',
     ]);
+  });
+
+  it('only uses ids of its own family, and crowns end with the cap', () => {
+    expect(Object.keys(RECIPES).sort()).toEqual([...FAMILIES].sort());
+    for (const f of FAMILIES) {
+      const r = RECIPES[f]!;
+      for (const id of [...r.base, ...r.band, ...r.crown]) {
+        expect(blockIndex(id)).toBeGreaterThanOrEqual(0);
+        expect(BLOCKS[blockIndex(id)]!.family).toBe(f);
+      }
+      const cap = BLOCKS.find((b) => b.family === f && b.role === 'cap')!;
+      expect(r.crown[r.crown.length - 1]).toBe(cap.id);
+    }
+  });
+
+  it('keeps plain families as walls plus a cap', () => {
+    for (let n = 1; n <= 3; n++) {
+      const wall = blockIndex(`plain-${n}.wall`);
+      const cap = blockIndex(`plain-${n}.cap`);
+      for (let h = 0; h <= 14; h++) {
+        const expected = h === 0 ? [] : [...Array(h - 1).fill(wall), cap];
+        expect(autoFill(`plain-${n}`, h)).toEqual(expected);
+        if (h >= 1) expect(legacyType(autoFill(`plain-${n}`, h))).toBe(n);
+      }
+    }
+  });
+
+  it('fills the tower from its recipe', () => {
+    expect(ids('tower', 0)).toEqual([]);
+    expect(ids('tower', 1)).toEqual(['tower.spire']);
+    expect(ids('tower', 2)).toEqual(['tower.spire-base', 'tower.spire']);
+    expect(ids('tower', 3)).toEqual(['tower.plinth', 'tower.spire-base', 'tower.spire']);
+    expect(ids('tower', 5)).toEqual([
+      'tower.plinth', 'tower.wall', 'tower.wall', 'tower.spire-base', 'tower.spire',
+    ]);
+    expect(ids('tower', 6)).toEqual([
+      'tower.plinth', 'tower.wall', 'tower.clock', 'tower.belfry', 'tower.spire-base', 'tower.spire',
+    ]);
+    expect(ids('tower', 8)).toEqual([
+      'tower.plinth', 'tower.wall', 'tower.wall', 'tower.wall', 'tower.clock', 'tower.belfry',
+      'tower.spire-base', 'tower.spire',
+    ]);
+  });
+
+  it('fills other families', () => {
+    expect(ids('fortress', 3)).toEqual(['fortress.base', 'fortress.wall', 'fortress.battlement']);
+    expect(ids('datacenter', 2)).toEqual(['datacenter.plinth', 'datacenter.dish']);
+  });
+
+  it('never exceeds the requested height', () => {
+    for (const f of FAMILIES) for (let h = 0; h <= 14; h++) expect(autoFill(f, h)).toHaveLength(h);
+  });
+});
+
+describe('familyOf', () => {
+  it('names the single family of a column, else null', () => {
+    expect(familyOf([])).toBeNull();
+    expect(familyOf(autoFill('tower', 6))).toBe('tower');
+    expect(familyOf([blockIndex('tower.wall'), blockIndex('plain-1.wall')])).toBeNull();
   });
 });

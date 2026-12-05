@@ -76,17 +76,62 @@ export function plainNumber(family: string): number | null {
   return m ? Number(m[1]) : null;
 }
 
-/** Block indices (bottom to top) for a family: walls, topped by a cap if the family has one. */
-export function autoFill(family: string, height: number): number[] {
-  const wall = BLOCKS.findIndex((b) => b.family === family && b.role === 'wall');
-  if (wall === -1) throw new Error(`Unknown block family: ${family}`);
-  const cap = BLOCKS.findIndex((b) => b.family === family && b.role === 'cap');
-  const out: number[] = [];
-  for (let i = 0; i < height; i++) out.push(i === height - 1 && cap !== -1 ? cap : wall);
-  return out;
+/** How a family fills a column: base at the bottom, walls, an optional band, then the crown (ids are full). */
+export interface Recipe {
+  readonly base: readonly string[];
+  readonly band: readonly string[];
+  readonly crown: readonly string[];
 }
 
-// Format-1 share keys depend on plain families auto-filling as walls plus a cap on top; changing autoFill for plain-* would change old links' keys.
+function plainRecipe(n: number): Recipe {
+  return { base: [], band: [], crown: [`plain-${n}.cap`] };
+}
+
+function recipe(family: string, base: string[], band: string[], crown: string[]): Recipe {
+  const full = (names: string[]) => names.map((n) => `${family}.${n}`);
+  return { base: full(base), band: full(band), crown: full(crown) };
+}
+
+export const RECIPES: Readonly<Record<string, Recipe>> = Object.freeze({
+  'plain-1': plainRecipe(1),
+  'plain-2': plainRecipe(2),
+  'plain-3': plainRecipe(3),
+  tower: recipe('tower', ['plinth'], ['clock', 'belfry'], ['spire-base', 'spire']),
+  cathedral: recipe('cathedral', ['plinth'], ['drum'], ['dome-base', 'dome']),
+  refinery: recipe('refinery', ['plinth'], ['tank'], ['stack', 'flare']),
+  plant: recipe('plant', ['plinth'], ['tank'], ['chimney', 'smoke']),
+  datacenter: recipe('datacenter', ['plinth'], ['vents'], ['dish']),
+  fortress: recipe('fortress', ['base'], [], ['battlement']),
+});
+
+/** Families in catalogue order. */
+export const FAMILIES: readonly string[] = Object.freeze(Object.keys(RECIPES));
+
+/** The family every block of the column belongs to, or null when the column is empty or mixed. */
+export function familyOf(column: readonly number[]): string | null {
+  if (column.length === 0) return null;
+  const first = BLOCKS[column[0]!]?.family;
+  if (first === undefined) return null;
+  return column.every((i) => BLOCKS[i]?.family === first) ? first : null;
+}
+
+/** Block indices (bottom to top) for a family, following its recipe: base, walls, band, crown. */
+export function autoFill(family: string, height: number): number[] {
+  const wall = BLOCKS.findIndex((b) => b.family === family && b.role === 'wall');
+  const r = RECIPES[family];
+  if (wall === -1 || !r) throw new Error(`Unknown block family: ${family}`);
+  if (height <= 0) return [];
+  const crown = r.crown.slice(-Math.min(height, r.crown.length));
+  let rest = height - crown.length;
+  const base = r.base.slice(0, Math.min(rest, r.base.length));
+  rest -= base.length;
+  const band = rest >= r.band.length + 1 ? r.band : [];
+  rest -= band.length;
+  const ids = [...base, ...Array<string>(rest).fill(`${family}.wall`), ...band, ...crown];
+  return ids.map(blockIndex);
+}
+
+// Format-1 share keys depend on the plain recipe (walls plus a cap on top); changing it would change old links' keys.
 /** The legacy building type (1..3) a column is exactly an auto-filled plain building of, else null. */
 export function legacyType(column: readonly number[]): number | null {
   for (let n = 1; n <= 3; n++) {
