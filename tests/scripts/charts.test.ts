@@ -53,4 +53,14 @@ describe('collectCharts', () => {
     };
     expect(() => run(files)).toThrow('plnae.chart: overrides nothing in "classic"');
   });
+
+  it('throws when the base skin itself extends another skin', () => {
+    const files = {
+      'art/classic/plane.chart': '',
+      'art/knit/build.json': '{"extends":"classic"}',
+      'art/wool/build.json': '{"extends":"knit"}',
+      'art/wool/plane.chart': '',
+    };
+    expect(() => run(files, 'wool')).toThrow('build.json: base skin "knit" has its own build.json; extends does not chain');
+  });
 });

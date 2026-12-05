@@ -3,7 +3,7 @@
  *   { "extends": "<base>" }
  * The base skin's charts come first, then the skin's own charts replace
  * same-name ones. A chart that overrides nothing is an error (catches typos
- * in override names).
+ * in override names). A base may not itself extend another skin.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 
@@ -33,6 +33,7 @@ export function collectCharts(artRoot: string, skin: string): Map<string, string
     if (typeof base !== 'string') throw new Error('build.json: "extends" must be a skin name');
     const baseDir = `${artRoot}/${base}`;
     if (!existsSync(baseDir)) throw new Error(`build.json: base skin "${base}" has no art folder`);
+    if (existsSync(`${baseDir}/build.json`)) throw new Error(`build.json: base skin "${base}" has its own build.json; extends does not chain`);
     for (const [name, path] of chartsIn(baseDir)) charts.set(name, path);
     for (const [name] of own) if (!charts.has(name)) throw new Error(`${name}.chart: overrides nothing in "${base}"`);
   }

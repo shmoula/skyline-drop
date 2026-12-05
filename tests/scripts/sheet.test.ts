@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { composeSheet } from '../../scripts/skin-sheet';
+import { backgroundRgb, composeSheet } from '../../scripts/skin-sheet';
 import type { RgbaImage } from '../../scripts/skin-pixels';
 import type { BlockDef } from '../../src/game/blocks';
 import type { Skin } from '../../src/skin/types';
@@ -65,5 +65,15 @@ describe('composeSheet last row', () => {
     expect(px(sheet, 8, y)).toEqual([255, 0, 0, 255]); // tile shows through the bite
     expect(px(sheet, 9, y)).toEqual([9, 9, 9, 255]); // rubble pixel
     expect(px(sheet, 12, y)).toEqual([7, 7, 7, 255]);
+  });
+});
+
+describe('backgroundRgb', () => {
+  it('reads #RRGGBB and expands #RGB', () => {
+    expect(backgroundRgb('#0A141E')).toEqual([10, 20, 30]);
+    expect(backgroundRgb('#fff')).toEqual([255, 255, 255]);
+  });
+  it('rejects other formats instead of drawing a wrong colour', () => {
+    expect(() => backgroundRgb('white')).toThrow('must be #RGB or #RRGGBB');
   });
 });

@@ -12,6 +12,13 @@ import { loadSkin } from '../src/skin/load';
 import type { Skin } from '../src/skin/types';
 import { parseHex, type RgbaImage } from './skin-pixels';
 
+/** RGB of a `#RGB` or `#RRGGBB` background colour; anything else is an error, not a wrong colour. */
+export function backgroundRgb(colour: string): [number, number, number] {
+  if (/^#[0-9a-fA-F]{6}$/.test(colour)) return parseHex(colour);
+  if (/^#[0-9a-fA-F]{3}$/.test(colour)) return parseHex(`#${[...colour.slice(1)].map((c) => c + c).join('')}`);
+  throw new Error(`skin.json: "colours.background" ${JSON.stringify(colour)} must be #RGB or #RRGGBB for skin:sheet`);
+}
+
 const GAP = 2;
 
 /** Copy `src` (or one frame of it) onto `dst` at (dx, dy), skipping transparent pixels. */
@@ -62,7 +69,7 @@ export function composeSheet(skin: Skin<RgbaImage>, catalogue: readonly BlockDef
   const h = rows.reduce((n, r) => n + rowH(r), 0) + GAP * (rows.length - 1);
 
   const flat: RgbaImage = { width: w, height: h, data: new Uint8Array(w * h * 4) };
-  const [br, bg, bb] = parseHex(skin.manifest.colours.background);
+  const [br, bg, bb] = backgroundRgb(skin.manifest.colours.background);
   for (let i = 0; i < w * h; i++) flat.data.set([br, bg, bb, 255], i * 4);
   let y = 0;
   for (const r of rows) {
