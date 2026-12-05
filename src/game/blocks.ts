@@ -77,7 +77,7 @@ export function plainNumber(family: string): number | null {
 }
 
 /** How a family fills a column: base at the bottom, walls, an optional band, then the crown (ids are full). */
-export interface Recipe {
+interface Recipe {
   readonly base: readonly string[];
   readonly band: readonly string[];
   readonly crown: readonly string[];
@@ -107,19 +107,15 @@ export const RECIPES: Readonly<Record<string, Recipe>> = Object.freeze({
 /** Families in catalogue order. */
 export const FAMILIES: readonly string[] = Object.freeze(Object.keys(RECIPES));
 
-/** The family every block of the column belongs to, or null when the column is empty or mixed. */
-export function familyOf(column: readonly number[]): string | null {
-  if (column.length === 0) return null;
-  const first = BLOCKS[column[0]!]?.family;
-  if (first === undefined) return null;
-  return column.every((i) => BLOCKS[i]?.family === first) ? first : null;
+/** Catalogue index of a family's wall block, or -1 for an unknown family. */
+export function wallOf(family: string): number {
+  return BLOCKS.findIndex((b) => b.family === family && b.role === 'wall');
 }
 
 /** Block indices (bottom to top) for a family, following its recipe: base, walls, band, crown. */
 export function autoFill(family: string, height: number): number[] {
-  const wall = BLOCKS.findIndex((b) => b.family === family && b.role === 'wall');
   const r = RECIPES[family];
-  if (wall === -1 || !r) throw new Error(`Unknown block family: ${family}`);
+  if (wallOf(family) === -1 || !r) throw new Error(`Unknown block family: ${family}`);
   if (height <= 0) return [];
   const crown = r.crown.slice(-Math.min(height, r.crown.length));
   let rest = height - crown.length;

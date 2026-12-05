@@ -1,4 +1,4 @@
-import { autoFill, BLOCKS, FAMILIES } from '../game/blocks';
+import { autoFill, BLOCKS, FAMILIES, wallOf } from '../game/blocks';
 import { stampById } from './stamps';
 import { foldName, type SharedCity } from '../city/code';
 import type { City } from '../game/city';
@@ -21,11 +21,6 @@ export interface EditorState {
 }
 
 const DEFAULT_FAMILY = 'plain-1';
-
-/** Catalogue index of a family's wall block. */
-export function wallOf(family: string): number {
-  return BLOCKS.findIndex((b) => b.family === family && b.role === 'wall');
-}
 
 export function newEditor(): EditorState {
   return {
@@ -54,9 +49,8 @@ function hasFamily(column: readonly number[], family: string): boolean {
 export function drawColumn(e: EditorState, col: number, row: number): EditorState {
   if (!validCol(col)) return e;
   const height = Math.max(0, Math.min(MAX_FLOORS, GROUND_ROW - row));
-  const old = e.city.blocks[col]!;
+  if (e.city.heights[col] === height && (height === 0 || hasFamily(e.city.blocks[col]!, e.family))) return e;
   const column = autoFill(e.family, height);
-  if (e.city.heights[col] === height && (sameColumn(old, column) || hasFamily(old, e.family))) return e;
   const heights = e.city.heights.slice();
   const blocks = e.city.blocks.slice();
   heights[col] = height;
@@ -79,16 +73,14 @@ export function paintBlock(e: EditorState, col: number, row: number): EditorStat
 export function placeStamp(e: EditorState, col: number): EditorState {
   const stamp = stampById(e.stamp);
   if (!stamp || !validCol(col)) return e;
-  let heights: number[] | null = null;
-  let blocks: number[][] | null = null;
-  stamp.columns.slice(0, COLS - col).forEach((column, i) => {
-    if (sameColumn(e.city.blocks[col + i]!, column)) return;
-    heights ??= e.city.heights.slice();
-    blocks ??= e.city.blocks.slice();
+  const columns = stamp.columns.slice(0, COLS - col);
+  if (columns.every((column, i) => sameColumn(e.city.blocks[col + i]!, column))) return e;
+  const heights = e.city.heights.slice();
+  const blocks = e.city.blocks.slice();
+  columns.forEach((column, i) => {
     heights[col + i] = column.length;
     blocks[col + i] = column.slice();
   });
-  if (!heights || !blocks) return e;
   return { ...e, city: { heights, blocks }, clearedScore: null };
 }
 
@@ -96,6 +88,50 @@ export function applyAt(e: EditorState, col: number, row: number): EditorState {
   if (e.mode === 'paint') return paintBlock(e, col, row);
   if (e.mode === 'stamp') return placeStamp(e, col);
   return drawColumn(e, col, row);
+}
+
+/** A grid cell under the pointer. */
+export interface Cell {
+  col: number;
+  row: number;
+}
+
+/** Cells after `from` up to and including `to`, stepping along the line between them (no duplicates). */
+function cellsBetween(from: Cell, to: Cell): Cell[] {
+  const steps = Math.max(Math.abs(to.col - from.col), Math.abs(to.row - from.row));
+  const cells: Cell[] = [];
+  for (let i = 1; i <= steps; i++) {
+    const col = Math.round(from.col + ((to.col - from.col) * i) / steps);
+    const row = Math.round(from.row + ((to.row - from.row) * i) / steps);
+    const last = cells[cells.length - 1] ?? from;
+    if (last.col !== col || last.row !== row) cells.push({ col, row });
+  }
+  return cells;
+}
+
+/** Draw every column after `from` up to `to`, interpolating the row; the same column redraws `to` itself. */
+function drawSpan(e: EditorState, from: Cell, to: Cell): EditorState {
+  const span = Math.abs(to.col - from.col);
+  if (span === 0) return drawColumn(e, to.col, to.row);
+  let next = e;
+  for (let i = 1; i <= span; i++) {
+    const c = from.col + Math.sign(to.col - from.col) * i;
+    next = drawColumn(next, c, Math.round(from.row + ((to.row - from.row) * i) / span));
+  }
+  return next;
+}
+
+/**
+ * Continue a drag from `from` (the last cell applied, or null when the stroke re-enters) to `to`.
+ * Pointer samples are sparse, so draw sets each column crossed and paint each cell crossed;
+ * stamp does nothing (a stamp is placed on pointer down only).
+ */
+export function applyStroke(e: EditorState, from: Cell | null, to: Cell): EditorState {
+  if (e.mode === 'stamp') return e;
+  if (e.mode === 'draw') return drawSpan(e, from ?? to, to);
+  let next = e;
+  for (const c of from ? cellsBetween(from, to) : [to]) next = paintBlock(next, c.col, c.row);
+  return next;
 }
 
 export function setMode(e: EditorState, mode: EditorMode): EditorState {
@@ -108,22 +144,6 @@ export function setFamily(e: EditorState, family: string): EditorState {
   const wall = wallOf(family);
   if (!FAMILIES.includes(family) || wall < 0) return e;
   return { ...e, family, brush: wall };
-}
-
-/** Cells after `from` up to and including `to`, stepping along the line between them (no duplicates). */
-export function cellsBetween(
-  from: { col: number; row: number },
-  to: { col: number; row: number },
-): { col: number; row: number }[] {
-  const steps = Math.max(Math.abs(to.col - from.col), Math.abs(to.row - from.row));
-  const cells: { col: number; row: number }[] = [];
-  for (let i = 1; i <= steps; i++) {
-    const col = Math.round(from.col + ((to.col - from.col) * i) / steps);
-    const row = Math.round(from.row + ((to.row - from.row) * i) / steps);
-    const last = cells[cells.length - 1] ?? from;
-    if (last.col !== col || last.row !== row) cells.push({ col, row });
-  }
-  return cells;
 }
 
 export function setBrush(e: EditorState, index: number): EditorState {
@@ -140,8 +160,9 @@ export function setName(e: EditorState, raw: string): EditorState {
   return { ...e, name: foldName(raw) };
 }
 
+/** Empty the city, keeping the tools and the name. */
 export function clearAll(e: EditorState): EditorState {
-  return { ...newEditor(), mode: e.mode, family: e.family, brush: e.brush, stamp: e.stamp, name: e.name };
+  return { ...e, city: newEditor().city, clearedScore: null };
 }
 
 export function recordClear(e: EditorState, score: number): EditorState {

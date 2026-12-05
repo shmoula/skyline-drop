@@ -5,9 +5,10 @@ import {
   clearAll,
   newEditor,
   applyAt,
-  cellsBetween,
+  applyStroke,
   recordClear,
   toShared,
+  type Cell,
   type EditorState,
 } from './editor/editor';
 import { isClearable, newCityGame, newGame, step, type GameState } from './game/game';
@@ -17,7 +18,7 @@ import { createRenderer } from './render/renderer';
 import { readBest, writeBest } from './shell/bestScore';
 import { loadDraft, readCityBest, saveDraft, writeCityBest } from './shell/cityStore';
 import { advanceClock, STEP_MS } from './shell/clock';
-import { createEditorBar } from './shell/editorBar';
+import { button, createEditorBar } from './shell/editorBar';
 import { createButton } from './shell/input';
 import { createLoupe } from './shell/loupe';
 import { parseRoute, shareUrl } from './shell/route';
@@ -83,14 +84,6 @@ async function loadSkinWithFallback(fallback: boolean): Promise<{ skin: Skin<Img
     if (!fallback || name === 'classic') throw e;
     return { skin: await loadNamedSkin('classic'), name: 'classic' };
   }
-}
-
-function button(label: string, onClick: () => void): HTMLButtonElement {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.textContent = label;
-  b.addEventListener('click', onClick);
-  return b;
 }
 
 /** The restored draft, or a fresh editor. */
@@ -306,7 +299,7 @@ async function start(): Promise<void> {
     };
 
     /** The grid cell under the pointer, which may lie off the picture. */
-    const rawCellAt = (ev: PointerEvent): { col: number; row: number } => {
+    const rawCellAt = (ev: PointerEvent): Cell => {
       const rect = screen.getBoundingClientRect();
       return {
         col: Math.floor(((ev.clientX - rect.left) / rect.width) * COLS),
@@ -314,28 +307,14 @@ async function start(): Promise<void> {
       };
     };
     /** The grid cell under the pointer, or null when it is off the picture. */
-    const cellAt = (ev: PointerEvent): { col: number; row: number } | null => {
+    const cellAt = (ev: PointerEvent): Cell | null => {
       const { col, row } = rawCellAt(ev);
       if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return null;
       return { col, row };
     };
 
-    /** Draw every column from `from` to `to`: fast drags deliver sparse moves, so fill the columns between. */
-    const drawSpan = (e: EditorState, from: { col: number; row: number }, to: { col: number; row: number }) => {
-      const span = Math.abs(to.col - from.col);
-      if (span === 0) return applyAt(e, to.col, to.row);
-      let next = e;
-      for (let i = 1; i <= span; i++) {
-        const c = from.col + Math.sign(to.col - from.col) * i;
-        next = applyAt(next, c, Math.round(from.row + ((to.row - from.row) * i) / span));
-      }
-      return next;
-    };
-
-    // Pointer down applies the current tool in every mode. Moving with the main button held:
-    // draw sets each column crossed, paint sets each newly entered cell, stamp does nothing
-    // (a stamp is placed on pointer down only).
-    let lastCell: { col: number; row: number } | null = null;
+    // Pointer down applies the current tool; moving with the main button held continues the stroke.
+    let lastCell: Cell | null = null;
     screen.addEventListener('pointerdown', (ev) => {
       if (state !== null || !editor) return;
       ev.preventDefault();
@@ -349,20 +328,8 @@ async function start(): Promise<void> {
         lastCell = null;
         return;
       }
-      if (editor.mode === 'stamp') return;
       const cell = cellAt(ev);
-      if (!cell) {
-        lastCell = null;
-        return;
-      }
-      if (editor.mode === 'paint') {
-        // The starting cell was applied already; fill every cell crossed since.
-        let next = editor;
-        for (const c of lastCell ? cellsBetween(lastCell, cell) : [cell]) next = applyAt(next, c.col, c.row);
-        update(next);
-      } else {
-        update(drawSpan(editor, lastCell ?? cell, cell));
-      }
+      if (cell) update(applyStroke(editor, lastCell, cell));
       lastCell = cell;
     });
 

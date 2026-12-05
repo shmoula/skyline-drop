@@ -7,7 +7,6 @@ import {
   blockIndex,
   FAMILIES,
   RECIPES,
-  familyOf,
   legacyType,
   plainFamily,
 } from '../../src/game/blocks';
@@ -161,13 +160,5 @@ describe('fill recipes', () => {
 
   it('never exceeds the requested height', () => {
     for (const f of FAMILIES) for (let h = 0; h <= 14; h++) expect(autoFill(f, h)).toHaveLength(h);
-  });
-});
-
-describe('familyOf', () => {
-  it('names the single family of a column, else null', () => {
-    expect(familyOf([])).toBeNull();
-    expect(familyOf(autoFill('tower', 6))).toBe('tower');
-    expect(familyOf([blockIndex('tower.wall'), blockIndex('plain-1.wall')])).toBeNull();
   });
 });

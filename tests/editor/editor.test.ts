@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  applyAt, canPlay, cellsBetween, canShare, clearAll, drawColumn, newEditor, paintBlock, placeStamp, recordClear, setBrush, setFamily,
+  applyAt, applyStroke, canPlay, canShare, clearAll, drawColumn, newEditor, paintBlock, placeStamp, recordClear, setBrush, setFamily,
   setMode, setName, setStamp, toShared,
 } from '../../src/editor/editor';
 import { stampById } from '../../src/editor/stamps';
@@ -227,19 +227,38 @@ describe('setters and dispatch', () => {
   });
 });
 
-describe('setFamily and cellsBetween', () => {
+describe('setFamily', () => {
   it('keeps the brush when the family is unchanged', () => {
     const e = setBrush(newEditor(), blockIndex('plain-2.cap'));
     expect(setFamily(e, e.family)).toBe(e);
   });
+});
 
-  it('walks every cell on the line, skipping the start and duplicates', () => {
-    expect(cellsBetween({ col: 2, row: 5 }, { col: 2, row: 5 })).toEqual([]);
-    expect(cellsBetween({ col: 2, row: 5 }, { col: 5, row: 5 })).toEqual([
-      { col: 3, row: 5 }, { col: 4, row: 5 }, { col: 5, row: 5 },
-    ]);
-    expect(cellsBetween({ col: 5, row: 9 }, { col: 4, row: 6 })).toEqual([
-      { col: 5, row: 8 }, { col: 4, row: 7 }, { col: 4, row: 6 },
-    ]);
+describe('applyStroke', () => {
+  const G = GROUND_ROW;
+
+  it('draws every column crossed after the start, interpolating the height', () => {
+    const e = applyStroke(newEditor(), { col: 2, row: G - 2 }, { col: 5, row: G - 5 });
+    expect(e.city.heights.slice(2, 6)).toEqual([0, 3, 4, 5]);
+  });
+
+  it('draws only the target column when the stroke re-enters', () => {
+    const e = applyStroke(newEditor(), null, { col: 5, row: G - 5 });
+    expect(e.city.heights.filter((h) => h > 0)).toEqual([5]);
+    expect(e.city.heights[5]).toBe(5);
+  });
+
+  it('paints every cell on the line, skipping the start', () => {
+    let city = newEditor();
+    for (let c = 2; c <= 6; c++) city = drawColumn(city, c, G - 8);
+    const brush = blockIndex('plain-3.wall');
+    const e = applyStroke(setBrush(setMode(city, 'paint'), brush), { col: 5, row: G - 1 }, { col: 4, row: G - 4 });
+    const painted = e.city.blocks.flatMap((col, c) => col.flatMap((b, k) => (b === brush ? [`${c}:${k}`] : [])));
+    expect(painted.sort()).toEqual(['4:2', '4:3', '5:1']);
+  });
+
+  it('does nothing in stamp mode', () => {
+    const e = setMode(newEditor(), 'stamp');
+    expect(applyStroke(e, { col: 2, row: 5 }, { col: 5, row: 5 })).toBe(e);
   });
 });

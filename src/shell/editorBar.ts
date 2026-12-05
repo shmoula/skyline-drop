@@ -67,7 +67,7 @@ export function blockLabel(id: string): string {
   return `${familyName(family)} ${name.replace(/-/g, ' ')}`.trim();
 }
 
-function button(label: string, onClick: () => void): HTMLButtonElement {
+export function button(label: string, onClick: () => void): HTMLButtonElement {
   const b = document.createElement('button');
   b.type = 'button';
   b.textContent = label;

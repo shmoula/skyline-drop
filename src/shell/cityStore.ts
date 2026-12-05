@@ -1,7 +1,6 @@
 import { decodeCityAllowEmpty, encodeCity } from '../city/code';
-import { newEditor, wallOf, type EditorState } from '../editor/editor';
-import { stampById } from '../editor/stamps';
-import { BLOCKS, FAMILIES, plainFamily } from '../game/blocks';
+import { newEditor, setBrush, setFamily, setMode, setStamp, type EditorMode, type EditorState } from '../editor/editor';
+import { plainFamily } from '../game/blocks';
 import { CURRENT_RULES } from '../game/rules';
 
 export const DRAFT_KEY = 'skylinedrop.draft';
@@ -30,25 +29,15 @@ export function loadDraft(storage: Pick<Storage, 'getItem'> | null): EditorState
     if (!shared) return null;
     const clearedScore =
       shared.rules === CURRENT_RULES && typeof cleared === 'number' && Number.isInteger(cleared) && cleared >= 0 ? cleared : null;
-    const defaults = newEditor();
-    const restoredFamily =
-      typeof family === 'string' && FAMILIES.includes(family)
-        ? family
-        : family === undefined && typeof style === 'number' && Number.isInteger(style)
-          ? plainFamily(style)
-          : defaults.family;
-    return {
-      city: shared.city,
-      mode: mode === 'draw' || mode === 'paint' || mode === 'stamp' ? mode : defaults.mode,
-      family: restoredFamily,
-      brush:
-        typeof brush === 'number' && Number.isInteger(brush) && brush >= 0 && brush < BLOCKS.length
-          ? brush
-          : wallOf(restoredFamily),
-      stamp: typeof stamp === 'string' && stampById(stamp) ? stamp : defaults.stamp,
-      name: shared.name,
-      clearedScore,
-    };
+    // A draft from before families stored a plain building style instead.
+    const restoredFamily = family === undefined && typeof style === 'number' ? plainFamily(style) : family;
+    // Each setter ignores a value it doesn't accept, leaving the default; family first, as it resets the brush.
+    let e: EditorState = { ...newEditor(), city: shared.city, name: shared.name, clearedScore };
+    if (typeof restoredFamily === 'string') e = setFamily(e, restoredFamily);
+    if (typeof brush === 'number') e = setBrush(e, brush);
+    if (typeof mode === 'string') e = setMode(e, mode as EditorMode);
+    if (typeof stamp === 'string') e = setStamp(e, stamp);
+    return e;
   } catch {
     return null;
   }
