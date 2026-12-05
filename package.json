@@ -11,7 +11,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "skin:build": "tsx scripts/build-skin.ts",
-    "skin:qa": "tsx scripts/skin-qa.ts"
+    "skin:qa": "tsx scripts/skin-qa.ts",
+    "skin:sheet": "tsx scripts/skin-sheet.ts"
   },
   "license": "MIT",
   "type": "module",

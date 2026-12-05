@@ -1,12 +1,15 @@
 /**
  * Compile a skin's text pixel charts into PNGs.
  *   npm run skin:build -- <skin>
- * Reads art/<skin>/*.chart and art/<skin>/legend.json (char → hex),
+ * Reads art/<skin>/*.chart (plus the charts of a skin named by `extends` in
+ * art/<skin>/build.json, see charts.ts) and art/<skin>/legend.json (char → hex),
  * writes public/skins/<skin>/<chart name>.png. '.' is transparent.
  */
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { PNG } from 'pngjs';
+import { collectCharts } from './charts';
+import { parseHex } from './skin-pixels';
 
 const skin = process.argv[2];
 if (!skin || !/^[a-z0-9-]+$/.test(skin)) {
@@ -26,9 +29,18 @@ if (badLegend.length > 0) {
   process.exit(1);
 }
 
+let charts: Map<string, string>;
+try {
+  charts = collectCharts('art', skin);
+} catch (e) {
+  console.error((e as Error).message);
+  process.exit(1);
+}
+
 let failed = false;
-for (const file of readdirSync(artDir).filter((f) => f.endsWith('.chart')).sort()) {
-  const rows = readFileSync(join(artDir, file), 'utf8').split(/\r?\n/).filter((r) => r.length > 0);
+for (const [name, path] of [...charts].sort(([a], [b]) => (a < b ? -1 : 1))) {
+  const file = `${name}.chart`;
+  const rows = readFileSync(path, 'utf8').split(/\r?\n/).filter((r) => r.length > 0);
   const width = rows[0]?.length ?? 0;
   const ragged = rows.findIndex((r) => r.length !== width);
   if (width === 0 || ragged >= 0) {
@@ -47,13 +59,10 @@ for (const file of readdirSync(artDir).filter((f) => f.endsWith('.chart')).sort(
         failed = true;
         return;
       }
-      png.data[i] = parseInt(hex.slice(1, 3), 16);
-      png.data[i + 1] = parseInt(hex.slice(3, 5), 16);
-      png.data[i + 2] = parseInt(hex.slice(5, 7), 16);
-      png.data[i + 3] = 255;
+      png.data.set([...parseHex(hex), 255], i);
     }),
   );
-  const out = join(outDir, `${basename(file, '.chart')}.png`);
+  const out = join(outDir, `${name}.png`);
   writeFileSync(out, PNG.sync.write(png));
   console.log(`${out}  ${width}×${rows.length}`);
 }

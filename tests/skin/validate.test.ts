@@ -105,6 +105,17 @@ describe('validateSkin blocks', () => {
   });
   it('rejects a block image that is not 16×8', () => {
     const images = { ...goodImages(), 'block-tower-clock.png': { width: 8, height: 8 } };
-    expect(validateSkin(MANIFEST, images)).toEqual(['block-tower-clock.png: must be 16×8 px, is 8×8']);
+    expect(validateSkin({ ...MANIFEST, blocks: ['tower.clock'] }, images)).toEqual(['block-tower-clock.png: must be 16×8 px, is 8×8']);
+  });
+});
+
+describe('validateSkin unlisted blocks', () => {
+  it('flags a block image that skin.json "blocks" does not list', () => {
+    const images = { ...goodImages(), 'block-tower-wall.png': { width: 16, height: 8 } };
+    expect(validateSkin(MANIFEST, images)).toEqual(['block-tower-wall.png: not listed in skin.json "blocks"']);
+  });
+  it('accepts a listed block image', () => {
+    const images = { ...goodImages(), 'block-tower-wall.png': { width: 16, height: 8 } };
+    expect(validateSkin({ ...MANIFEST, blocks: ['tower.wall'] }, images)).toEqual([]);
   });
 });

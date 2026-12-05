@@ -66,3 +66,41 @@ describe('legacyType', () => {
     expect(legacyType([0, 0])).toBeNull();
   });
 });
+
+const NEW_BLOCKS: ReadonlyArray<readonly [string, string]> = [
+  ['tower.plinth', 'plinth'], ['tower.wall', 'wall'], ['tower.clock', 'feature'],
+  ['tower.belfry', 'feature'], ['tower.spire-base', 'feature'], ['tower.spire', 'cap'],
+  ['cathedral.plinth', 'plinth'], ['cathedral.wall', 'wall'], ['cathedral.drum', 'feature'],
+  ['cathedral.dome-base', 'feature'], ['cathedral.dome', 'cap'],
+  ['refinery.plinth', 'plinth'], ['refinery.wall', 'wall'], ['refinery.tank', 'feature'],
+  ['refinery.stack', 'feature'], ['refinery.flare', 'cap'],
+  ['plant.plinth', 'plinth'], ['plant.wall', 'wall'], ['plant.tank', 'feature'],
+  ['plant.chimney', 'feature'], ['plant.smoke', 'cap'],
+  ['datacenter.plinth', 'plinth'], ['datacenter.wall', 'wall'], ['datacenter.vents', 'feature'],
+  ['datacenter.dish', 'cap'],
+  ['fortress.base', 'plinth'], ['fortress.gate', 'plinth'], ['fortress.wall', 'wall'],
+  ['fortress.battlement', 'cap'],
+];
+
+describe('block catalogue: new families', () => {
+  it('appends 29 blocks in table order with the right roles', () => {
+    expect(BLOCKS.length).toBe(35);
+    expect(BLOCKS.length).toBeLessThanOrEqual(MAX_BLOCKS);
+    expect(BLOCKS.slice(6).map((b) => b.id)).toEqual(NEW_BLOCKS.map(([id]) => id));
+    for (const [id, role] of NEW_BLOCKS) expect(BLOCKS[blockIndex(id)]!.role).toBe(role);
+  });
+
+  it('gives each new family exactly one wall and one cap', () => {
+    for (const f of ['tower', 'cathedral', 'refinery', 'plant', 'datacenter', 'fortress']) {
+      const own = BLOCKS.filter((b) => b.family === f);
+      expect(own.filter((b) => b.role === 'wall')).toHaveLength(1);
+      expect(own.filter((b) => b.role === 'cap')).toHaveLength(1);
+    }
+  });
+
+  it('auto-fills a new family with walls and its cap', () => {
+    expect(autoFill('tower', 3)).toEqual([
+      blockIndex('tower.wall'), blockIndex('tower.wall'), blockIndex('tower.spire'),
+    ]);
+  });
+});

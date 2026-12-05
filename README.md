@@ -47,6 +47,7 @@ Old links keep working. A city that mixes block kinds uses a longer, newer code
 
 The whole look comes from a skin folder: a few small PNGs plus `skin.json`.
 Pick one with `?skin=<name>` in the address (default `classic`).
+Try `?skin=knit` for the green-on-black look.
 
 1. Copy `public/skins/classic` to `public/skins/<your-name>` (lower-case
    letters, digits and `-` only).
@@ -83,6 +84,12 @@ one character per pixel, the way the classic skin is made:
 - `art/<skin>/<image>.chart` — the pixel rows.
 - `npm run skin:build -- <skin>` writes the PNGs into `public/skins/<skin>/`,
   then run `skin:qa`.
+- `art/<skin>/build.json` — optional `{"extends": "<base>"}` builds the base skin's
+  charts first; charts in your folder with the same name replace them (a chart
+  that replaces nothing is an error).
+  `art/knit` works this way: it extends `classic` and redraws only what green on black loses.
+- `npm run skin:sheet -- <skin> <out.png>` draws a contact sheet of every block,
+  flames, rubble and explosion to eyeball the art.
 
 If you use scans or AI-generated art, shrink it to the exact size without
 smoothing, snap every colour to your palette, clean up stray pixels, and let
@@ -97,5 +104,5 @@ The build uses relative paths, so it works from any sub-path.
 ## License
 
 Code: [MIT](LICENSE). Skins carry their own license in their `CREDITS.md` —
-the bundled `classic` skin is CC0. If you contribute a skin, state its license
+the bundled `classic` and `knit` skins are CC0. If you contribute a skin, state its license
 there.

@@ -42,3 +42,38 @@ Background colour: `#FFFFFF` (white), from `skin.json`.
 1. **Office** — white walls, light-blue panes, stepped roof.
 2. **Brick block** — red walls, yellow lit panes, grey ledge roof.
 3. **Tower** — narrow (10 px) blue walls, light-blue paired panes, antenna roof.
+
+## Blocks
+
+Block kit tiles (`block-<family>-<name>.chart`) are 16×8 and stack bottom to
+top in the order of the catalogue in `src/game/blocks.ts`.
+
+- **Edge rule:** `plinth` blocks and every `fortress` block span all 16
+  columns, so neighbouring columns join. Every other block leaves columns 0
+  and 15 transparent, the same rule as the buildings.
+- Stacked blocks line up on the same outline columns as the wall.
+- Caps and features may narrow towards the top or overhang slightly (eaves, an onion bulge).
+- A feature must still read as part of its family's wall below it.
+
+Families:
+
+- **Tower** — red brick, 10 px wide (outline columns 3 and 12) on a full-width
+  plinth with an arched door; yellow clock face, open belfry with a yellow
+  bell, green spire with a gold ball.
+- **Cathedral** — white arched wall with light-blue panes; striped drum
+  (red/white/blue); red/blue/yellow onion dome topped by a black cross.
+- **Refinery** — grey pipework (white pipes, red valve); round grey tank with
+  a red band; narrow stack; red/yellow flare.
+- **Plant** — white wall between grey columns; cylinder tank with a white
+  highlight; red-and-white chimney with grey smoke puffs.
+- **Datacenter** — blue window grid with grey floor slabs; vent slats; white
+  rooftop dish with a yellow feed.
+- **Fortress** — red wall with a row of small yellow windows; arched gate
+  with a portcullis; stone base; crenellations with arrow slits.
+
+Effects:
+
+- **Flames** (`flames.chart`, 32×8, two frames): tongues in `R`/`Y`,
+  transparent between them, rising from row 7.
+- **Rubble** (`rubble.chart`, 16×8): a jagged `W` (background) bite in rows
+  0–3 plus a few `S` pieces.
