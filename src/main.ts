@@ -1,4 +1,3 @@
-import { autoFill, plainFamily } from './game/blocks';
 import { cityKey, decodeCity, encodeCity, type SharedCity } from './city/code';
 import {
   canPlay,
@@ -7,8 +6,6 @@ import {
   newEditor,
   applyAt,
   recordClear,
-  setName,
-  setFamily,
   toShared,
   type EditorState,
 } from './editor/editor';
@@ -19,6 +16,7 @@ import { createRenderer } from './render/renderer';
 import { readBest, writeBest } from './shell/bestScore';
 import { loadDraft, readCityBest, saveDraft, writeCityBest } from './shell/cityStore';
 import { advanceClock, STEP_MS } from './shell/clock';
+import { createEditorBar } from './shell/editorBar';
 import { createButton } from './shell/input';
 import { parseRoute, shareUrl } from './shell/route';
 import { fitViewport } from './shell/viewport';
@@ -93,19 +91,6 @@ function button(label: string, onClick: () => void): HTMLButtonElement {
   return b;
 }
 
-/** A small canvas showing building type `type` (roof over one floor), for the style picker. */
-function swatch(skin: Skin<Img>, type: number): HTMLCanvasElement {
-  const c = document.createElement('canvas');
-  c.width = 16;
-  c.height = 16;
-  const ctx = c.getContext('2d')!;
-  ctx.imageSmoothingEnabled = false;
-  const [floor, roof] = autoFill(plainFamily(type), 2);
-  ctx.drawImage(skin.blocks[roof!]!, 0, 0);
-  ctx.drawImage(skin.blocks[floor!]!, 0, 8);
-  return c;
-}
-
 /** The restored draft, or a fresh editor. */
 function restoreDraft(storage: Storage | null): EditorState {
   return loadDraft(storage) ?? newEditor();
@@ -156,6 +141,8 @@ async function start(): Promise<void> {
   };
   window.addEventListener('resize', fit);
   window.addEventListener('orientationchange', fit);
+  // The bar's height changes with its contents (the editor's tool row differs per mode), so refit when it does.
+  new ResizeObserver(fit).observe(bar);
 
   /** Replace the bar's controls (null hides it) and refit the canvas around it. */
   const setBar = (controls: HTMLElement[] | null) => {
@@ -245,41 +232,15 @@ async function start(): Promise<void> {
       checkTimer = setTimeout(runCheck, CHECK_DELAY_MS);
     };
 
-    const swatches = Array.from({ length: skin.manifest.buildingTypes }, (_, i) => {
-      const b = button('', () => update(setFamily(editor!, `plain-${i + 1}`)));
-      b.className = 'swatch';
-      b.title = `Style ${i + 1}`;
-      b.append(swatch(skin, i + 1));
-      return b;
-    });
-    const name = document.createElement('input');
-    name.type = 'text';
-    name.maxLength = 10;
-    name.placeholder = 'NAME';
-    name.setAttribute('aria-label', 'Your name');
-    name.autocomplete = 'off';
-    name.spellcheck = false;
-    name.value = editor.name;
-    // Don't rewrite the field while typing (breaks IME composition and moves the caret); tidy it afterwards.
-    name.addEventListener('input', () => update(setName(editor!, name.value)));
-    const tidyName = () => {
-      if (name.value !== editor!.name) name.value = editor!.name;
-    };
-    name.addEventListener('change', tidyName);
-    name.addEventListener('blur', tidyName);
-    const clearBtn = button('Clear all', () => update(clearAll(editor!)));
-    const playBtn = button('Play', () => playTest());
     let copiedTimer: ReturnType<typeof setTimeout> | null = null;
-    const shareBtn = button('Share', () => void share());
-    const editorBar = [...swatches, name, clearBtn, playBtn, shareBtn];
-
-    const refreshBar = () => {
-      const e = editor!;
-      swatches.forEach((b, i) => b.setAttribute('aria-pressed', String(e.family === `plain-${i + 1}`)));
-      playBtn.disabled = !canPlay(e);
-      shareBtn.disabled = !canShare(e);
-      shareBtn.title = canShare(e) ? '' : 'Clear your city first to share it';
-    };
+    const editorBar = createEditorBar(skin, {
+      update: (next) => update(next),
+      current: () => editor!,
+      play: () => playTest(),
+      share: () => void share(),
+      clear: () => update(clearAll(editor!)),
+    });
+    const refreshBar = () => editorBar.refresh(editor!);
 
     const update = (next: EditorState) => {
       const prev = editor!;
@@ -305,10 +266,10 @@ async function start(): Promise<void> {
       }
       try {
         await navigator.clipboard.writeText(`${text} ${url}`);
-        shareBtn.textContent = 'Link copied';
+        editorBar.setShareLabel('Link copied');
         if (copiedTimer !== null) clearTimeout(copiedTimer);
         copiedTimer = setTimeout(() => {
-          shareBtn.textContent = 'Share';
+          editorBar.setShareLabel('Share');
           copiedTimer = null;
         }, COPIED_MS);
       } catch {
@@ -320,7 +281,7 @@ async function start(): Promise<void> {
       // Leaving while clearing or landing: the clear is already earned, so record it before the game is dropped.
       if (state?.clearedRow != null) update(recordClear(editor!, state.score));
       stopGame();
-      setBar(editorBar);
+      setBar(editorBar.elements);
       refreshBar();
     };
     const playTest = () => {
@@ -335,41 +296,58 @@ async function start(): Promise<void> {
       });
     };
 
-    // Painting: pointer down, or moving with the main button held, sets a column's height.
-    // Fast drags deliver sparse moves, so fill the columns between the last cell and this one.
-    let lastCell: { col: number; row: number } | null = null;
-    const paintAt = (ev: PointerEvent) => {
-      if (state !== null || !editor) return;
+    /** The grid cell under the pointer, or null when it is off the picture. */
+    const cellAt = (ev: PointerEvent): { col: number; row: number } | null => {
       const rect = screen.getBoundingClientRect();
       const fx = (ev.clientX - rect.left) / rect.width;
       const fy = (ev.clientY - rect.top) / rect.height;
-      if (fx < 0 || fx >= 1 || fy < 0 || fy >= 1) {
+      if (fx < 0 || fx >= 1 || fy < 0 || fy >= 1) return null;
+      return { col: Math.floor(fx * COLS), row: Math.floor(fy * ROWS) };
+    };
+
+    /** Draw every column from `from` to `to`: fast drags deliver sparse moves, so fill the columns between. */
+    const drawSpan = (e: EditorState, from: { col: number; row: number }, to: { col: number; row: number }) => {
+      const span = Math.abs(to.col - from.col);
+      if (span === 0) return applyAt(e, to.col, to.row);
+      let next = e;
+      for (let i = 1; i <= span; i++) {
+        const c = from.col + Math.sign(to.col - from.col) * i;
+        next = applyAt(next, c, Math.round(from.row + ((to.row - from.row) * i) / span));
+      }
+      return next;
+    };
+
+    // Pointer down applies the current tool in every mode. Moving with the main button held:
+    // draw sets each column crossed, paint sets each newly entered cell, stamp does nothing
+    // (a stamp is placed on pointer down only).
+    let lastCell: { col: number; row: number } | null = null;
+    screen.addEventListener('pointerdown', (ev) => {
+      if (state !== null || !editor) return;
+      ev.preventDefault();
+      screen.setPointerCapture(ev.pointerId);
+      const cell = cellAt(ev);
+      lastCell = cell;
+      if (cell) update(applyAt(editor, cell.col, cell.row));
+    });
+    screen.addEventListener('pointermove', (ev) => {
+      if (state !== null || !editor || !(ev.buttons & 1)) {
         lastCell = null;
         return;
       }
-      const col = Math.floor(fx * COLS);
-      const row = Math.floor(fy * ROWS);
-      let next = editor;
-      const from = lastCell ?? { col, row };
-      const span = Math.abs(col - from.col);
-      for (let i = 1; i <= span; i++) {
-        const c = from.col + Math.sign(col - from.col) * i;
-        next = applyAt(next, c, Math.round(from.row + ((row - from.row) * i) / span));
+      if (editor.mode === 'stamp') return;
+      const cell = cellAt(ev);
+      if (!cell) {
+        lastCell = null;
+        return;
       }
-      if (span === 0) next = applyAt(next, col, row);
-      lastCell = { col, row };
-      update(next);
-    };
-    screen.addEventListener('pointerdown', (ev) => {
-      if (state !== null) return;
-      ev.preventDefault();
-      screen.setPointerCapture(ev.pointerId);
-      lastCell = null;
-      paintAt(ev);
-    });
-    screen.addEventListener('pointermove', (ev) => {
-      if (ev.buttons & 1) paintAt(ev);
-      else lastCell = null;
+      if (editor.mode === 'paint') {
+        if (!lastCell || lastCell.col !== cell.col || lastCell.row !== cell.row) {
+          update(applyAt(editor, cell.col, cell.row));
+        }
+      } else {
+        update(drawSpan(editor, lastCell ?? cell, cell));
+      }
+      lastCell = cell;
     });
 
     showEditor();
