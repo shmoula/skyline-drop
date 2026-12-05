@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  applyAt, canPlay, canShare, clearAll, drawColumn, newEditor, paintBlock, placeStamp, recordClear, setBrush, setFamily,
+  applyAt, canPlay, cellsBetween, canShare, clearAll, drawColumn, newEditor, paintBlock, placeStamp, recordClear, setBrush, setFamily,
   setMode, setName, setStamp, toShared,
 } from '../../src/editor/editor';
 import { stampById } from '../../src/editor/stamps';
@@ -105,7 +105,7 @@ describe('draw mode', () => {
     expect(taller.city.blocks[3]).toEqual(autoFill('tower', 7));
   });
 
-  it('keeps a painted column in another family at the same height', () => {
+  it('is a no-op to redraw a column in the same family at the same height', () => {
     const e = drawColumn(setFamily(newEditor(), 'tower'), 3, GROUND_ROW - 6);
     expect(drawColumn(setFamily(e, 'tower'), 3, GROUND_ROW - 6)).toBe(e);
   });
@@ -224,5 +224,22 @@ describe('setters and dispatch', () => {
     const p = applyAt(setBrush(setMode(drawn, 'paint'), blockIndex('plain-3.wall')), 2, GROUND_ROW - 1);
     expect(p.city.blocks[2]![0]).toBe(blockIndex('plain-3.wall'));
     expect(p.city.heights[2]).toBe(2);
+  });
+});
+
+describe('setFamily and cellsBetween', () => {
+  it('keeps the brush when the family is unchanged', () => {
+    const e = setBrush(newEditor(), blockIndex('plain-2.cap'));
+    expect(setFamily(e, e.family)).toBe(e);
+  });
+
+  it('walks every cell on the line, skipping the start and duplicates', () => {
+    expect(cellsBetween({ col: 2, row: 5 }, { col: 2, row: 5 })).toEqual([]);
+    expect(cellsBetween({ col: 2, row: 5 }, { col: 5, row: 5 })).toEqual([
+      { col: 3, row: 5 }, { col: 4, row: 5 }, { col: 5, row: 5 },
+    ]);
+    expect(cellsBetween({ col: 5, row: 9 }, { col: 4, row: 6 })).toEqual([
+      { col: 5, row: 8 }, { col: 4, row: 7 }, { col: 4, row: 6 },
+    ]);
   });
 });

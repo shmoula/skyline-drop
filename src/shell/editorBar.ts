@@ -61,6 +61,12 @@ export function familyName(family: string): string {
   return n !== null ? `Style ${n}` : (FAMILY_NAMES[family] ?? family);
 }
 
+/** Friendly palette label: 'tower.spire-base' -> 'Tower spire base'. */
+export function blockLabel(id: string): string {
+  const [family = '', name = ''] = id.split('.');
+  return `${familyName(family)} ${name.replace(/-/g, ' ')}`.trim();
+}
+
 function button(label: string, onClick: () => void): HTMLButtonElement {
   const b = document.createElement('button');
   b.type = 'button';
@@ -125,7 +131,7 @@ export function createEditorBar(skin: Skin<Img>, actions: EditorBarActions): Edi
     paletteFamily = family;
     blockButtons = familyBlocks(family).map((index) => ({
       index,
-      el: swatchButton(BLOCKS[index]!.id, columnsCanvas(skin, [[index]], 3), () => edit((e) => setBrush(e, index))),
+      el: swatchButton(blockLabel(BLOCKS[index]!.id), columnsCanvas(skin, [[index]], 3), () => edit((e) => setBrush(e, index))),
     }));
     blocks.replaceChildren(...blockButtons.map((b) => b.el));
   };

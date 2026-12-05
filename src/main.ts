@@ -5,6 +5,7 @@ import {
   clearAll,
   newEditor,
   applyAt,
+  cellsBetween,
   recordClear,
   toShared,
   type EditorState,
@@ -355,9 +356,10 @@ async function start(): Promise<void> {
         return;
       }
       if (editor.mode === 'paint') {
-        if (!lastCell || lastCell.col !== cell.col || lastCell.row !== cell.row) {
-          update(applyAt(editor, cell.col, cell.row));
-        }
+        // The starting cell was applied already; fill every cell crossed since.
+        let next = editor;
+        for (const c of lastCell ? cellsBetween(lastCell, cell) : [cell]) next = applyAt(next, c.col, c.row);
+        update(next);
       } else {
         update(drawSpan(editor, lastCell ?? cell, cell));
       }

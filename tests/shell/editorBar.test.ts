@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BLOCKS, FAMILIES } from '../../src/game/blocks';
-import { familyBlocks, familyName, visibleTools } from '../../src/shell/editorBar';
+import { blockLabel, familyBlocks, familyName, visibleTools } from '../../src/shell/editorBar';
 
 describe('editor bar helpers', () => {
   it('shows the family swatches in draw and paint, the blocks in paint, the stamps in stamp', () => {
@@ -25,5 +25,11 @@ describe('editor bar helpers', () => {
   it('names plain families by style number and the rest in words', () => {
     expect(familyName('plain-3')).toBe('Style 3');
     expect(familyName('datacenter')).toBe('Data center');
+  });
+
+  it('labels palette blocks with family and block name', () => {
+    expect(blockLabel('tower.spire-base')).toBe('Tower spire base');
+    expect(blockLabel('plain-2.wall')).toBe('Style 2 wall');
+    for (const b of BLOCKS) expect(blockLabel(b.id)).not.toMatch(/[.-]/);
   });
 });

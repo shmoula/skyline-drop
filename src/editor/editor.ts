@@ -104,9 +104,26 @@ export function setMode(e: EditorState, mode: EditorMode): EditorState {
 }
 
 export function setFamily(e: EditorState, family: string): EditorState {
+  if (family === e.family) return e;
   const wall = wallOf(family);
   if (!FAMILIES.includes(family) || wall < 0) return e;
-  return family === e.family && e.brush === wall ? e : { ...e, family, brush: wall };
+  return { ...e, family, brush: wall };
+}
+
+/** Cells after `from` up to and including `to`, stepping along the line between them (no duplicates). */
+export function cellsBetween(
+  from: { col: number; row: number },
+  to: { col: number; row: number },
+): { col: number; row: number }[] {
+  const steps = Math.max(Math.abs(to.col - from.col), Math.abs(to.row - from.row));
+  const cells: { col: number; row: number }[] = [];
+  for (let i = 1; i <= steps; i++) {
+    const col = Math.round(from.col + ((to.col - from.col) * i) / steps);
+    const row = Math.round(from.row + ((to.row - from.row) * i) / steps);
+    const last = cells[cells.length - 1] ?? from;
+    if (last.col !== col || last.row !== row) cells.push({ col, row });
+  }
+  return cells;
 }
 
 export function setBrush(e: EditorState, index: number): EditorState {
