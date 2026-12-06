@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { autoFill, BLOCKS, FAMILIES } from '../../src/game/blocks';
-import { generateCity, looksSeed, type City } from '../../src/game/city';
+import { autoFill, blockIndex, BLOCKS, FAMILIES } from '../../src/game/blocks';
+import { dressColumn, generateCity, looksSeed, type City } from '../../src/game/city';
+import { STAMPS, stampById } from '../../src/game/stamps';
 
 const total = (c: City) => c.heights.reduce((a, b) => a + b, 0);
 const familyOf = (col: readonly number[]) => (col.length ? BLOCKS[col[0]!]!.family : null);
@@ -25,7 +26,8 @@ describe('generated cities', () => {
           if (h > 0) {
             const family = familyOf(city.blocks[c]!);
             expect(family).not.toBeNull();
-            expect(city.blocks[c]).toEqual(autoFill(family!, h));
+            // A stamp-dressed column may swap its bottom piece (e.g. the fortress gate).
+            expect(city.blocks[c]!.slice(h >= 2 ? 1 : 0)).toEqual(autoFill(family!, h).slice(h >= 2 ? 1 : 0));
           }
           else expect(city.blocks[c]).toEqual([]);
         });
@@ -93,17 +95,69 @@ describe('generated cities', () => {
   });
 
   it('keeps plain columns as plain-1 when there is one building type', () => {
+    let plain = 0;
     for (let seed = 1; seed <= 50; seed++) {
       const { city } = generateCity(3, { rngState: seed, buildingTypes: 1, isClearable: anything });
       for (const col of city.blocks) {
         const family = familyOf(col);
-        if (family?.startsWith('plain-')) expect(family).toBe('plain-1');
+        if (family?.startsWith('plain-')) {
+          plain++;
+          expect(family).toBe('plain-1');
+        }
       }
     }
+    expect(plain).toBeGreaterThan(0);
   });
 
   it('are the same for the same seed', () => {
     expect(generateCity(4, opts(7))).toEqual(generateCity(4, opts(7)));
     expect(generateCity(4, opts(7)).city).not.toEqual(generateCity(4, opts(8)).city);
+  });
+
+  it('dress a column from a stamp column at its own height, keeping a special bottom piece', () => {
+    const gate = stampById('fortress')!.columns[2]!;
+    const [g, w, b] = [blockIndex('fortress.gate'), blockIndex('fortress.wall'), blockIndex('fortress.battlement')];
+    expect(dressColumn(gate, 3)).toEqual([g, w, b]);
+    expect(dressColumn(gate, 1)).toEqual([b]);
+    expect(dressColumn(gate, 5)).toEqual([g, w, w, w, b]);
+    expect(dressColumn(stampById('clock-tower')!.columns[0]!, 6)).toEqual(autoFill('tower', 6));
+  });
+
+  it('dress some runs as landmarks', () => {
+    // Greedy, left to right: stamps whose columns' families match consecutive columns.
+    const dressedRuns = (city: City): number => {
+      const fams = city.blocks.map(familyOf);
+      let n = 0;
+      for (let c = 0; c < fams.length; ) {
+        const hit = [...STAMPS]
+          .sort((a, b) => b.columns.length - a.columns.length)
+          .find((s) => s.columns.every((col, i) => fams[c + i] === BLOCKS[col[0]!]!.family));
+        if (hit && hit.columns.length > 1) {
+          n++;
+          c += hit.columns.length;
+        } else c++;
+      }
+      return n;
+    };
+    let gates = 0;
+    let withStamp = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const { city } = generateCity(4, opts(seed));
+      if (city.blocks.some((col) => col[0] === blockIndex('fortress.gate'))) gates++;
+      // Family sequences can match by chance (a copied family), so only gates are bounded exactly.
+      expect(city.blocks.filter((col) => col[0] === blockIndex('fortress.gate')).length).toBeLessThanOrEqual(2);
+      if (dressedRuns(city) > 0) withStamp++;
+    }
+    expect(gates).toBeGreaterThan(0);
+    expect(withStamp).toBeGreaterThan(0);
+  });
+
+  it('never dresses a multi-column stamp when no two buildings are adjacent', () => {
+    for (let seed = 1; seed <= 100; seed++) {
+      const only1 = (c: City) => c.heights.filter((h) => h > 0).length <= 1;
+      const { city } = generateCity(4, opts(seed, only1));
+      expect(city.heights.filter((h) => h > 0).length).toBeLessThanOrEqual(1);
+      expect(city.blocks.some((col) => col[0] === blockIndex('fortress.gate'))).toBe(false);
+    }
   });
 });

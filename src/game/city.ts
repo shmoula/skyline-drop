@@ -1,6 +1,7 @@
-import { autoFill, plainFamily } from './blocks';
+import { autoFill, BLOCKS, blockIndex, plainFamily, RECIPES } from './blocks';
 import { COLS, MAX_FLOORS } from './grid';
 import { nextRandom } from './rng';
+import { STAMPS } from './stamps';
 
 export interface City {
   /** Floors per column (length COLS); 0 = empty. */
@@ -24,6 +25,19 @@ export function looksSeed(rngState: number, level: number): number {
 /** Looks families: the column's plain option, or one of the themed families. */
 const THEMED = ['tower', 'cathedral', 'refinery', 'plant', 'datacenter', 'fortress'];
 
+/**
+ * A column dressed like a stamp column: the stamp column's family, filled to `height`. The stamp's
+ * special bottom piece (e.g. the fortress gate) replaces the plain base once there are 2+ floors.
+ */
+export function dressColumn(stampColumn: readonly number[], height: number): number[] {
+  const first = stampColumn[0]!;
+  const family = BLOCKS[first]!.family;
+  const column = autoFill(family, height);
+  const base = RECIPES[family]?.base[0];
+  if (height >= 2 && base !== undefined && first !== blockIndex(base)) column[0] = first;
+  return column;
+}
+
 /** Rewrites `city.blocks` with a family per occupied column, drawn from the looks stream only. */
 function applyLooks(city: City, types: readonly number[], level: number, rngState: number): void {
   let state = looksSeed(rngState, level);
@@ -32,18 +46,42 @@ function applyLooks(city: City, types: readonly number[], level: number, rngStat
     state = next;
     return v;
   };
+  const blocks: number[][] = city.heights.map(() => []);
   const families: (string | null)[] = city.heights.map(() => null);
-  city.heights.forEach((h, c) => {
-    if (h <= 0) return;
-    const left = c > 0 ? families[c - 1] : null;
-    if (left && rand() < 0.5) {
-      families[c] = left;
-    } else {
-      const options = [plainFamily(types[c]!), ...THEMED];
-      families[c] = options[Math.floor(rand() * options.length)]!;
+  let stamps = 0;
+  let c = 0;
+  while (c < city.heights.length) {
+    if (city.heights[c]! <= 0) {
+      c++;
+      continue;
     }
-  });
-  city.blocks = city.heights.map((h, c) => (families[c] ? autoFill(families[c]!, h) : []));
+    let end = c;
+    while (end < city.heights.length && city.heights[end]! > 0) end++;
+    let start = c;
+    c = end;
+    if (stamps < 2 && rand() < 0.4) {
+      const fits = STAMPS.filter((s) => s.columns.length <= end - start);
+      if (fits.length) {
+        const stamp = fits[Math.floor(rand() * fits.length)]!;
+        stamp.columns.forEach((col, i) => {
+          blocks[start + i] = dressColumn(col, city.heights[start + i]!);
+        });
+        start += stamp.columns.length;
+        stamps++;
+      }
+    }
+    for (let k = start; k < end; k++) {
+      const left = k > start ? families[k - 1] : null;
+      if (left && rand() < 0.5) {
+        families[k] = left;
+      } else {
+        const options = [plainFamily(types[k]!), ...THEMED];
+        families[k] = options[Math.floor(rand() * options.length)]!;
+      }
+      blocks[k] = autoFill(families[k]!, city.heights[k]!);
+    }
+  }
+  city.blocks = blocks;
 }
 
 /**
