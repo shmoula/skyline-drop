@@ -66,6 +66,18 @@ describe('generated cities', () => {
     expect(out).toMatchSnapshot();
   });
 
+  it('campaign heights and rng are pinned', () => {
+    const isClearable = (c: City) => total(c) <= 60;
+    const out: { heights: number[]; rngState: number }[] = [];
+    for (let seed = 1; seed <= 20; seed++) {
+      for (let level = 1; level <= 6; level++) {
+        const { city, rngState } = generateCity(level, opts(seed, isClearable));
+        out.push({ heights: city.heights, rngState });
+      }
+    }
+    expect(out).toMatchSnapshot();
+  });
+
   it('are the same for the same seed', () => {
     expect(generateCity(4, opts(7))).toEqual(generateCity(4, opts(7)));
     expect(generateCity(4, opts(7)).city).not.toEqual(generateCity(4, opts(8)).city);
