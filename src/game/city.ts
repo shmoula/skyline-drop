@@ -18,7 +18,7 @@ export interface CityOptions {
 }
 
 /** Seed of the looks stream: separate from the main stream so heights and layout never depend on looks. */
-export function looksSeed(rngState: number, level: number): number {
+function looksSeed(rngState: number, level: number): number {
   return (rngState ^ 0x5bd1e995 ^ Math.imul(level, 0x9e3779b1)) | 0;
 }
 
@@ -38,6 +38,12 @@ export function dressColumn(stampColumn: readonly number[], height: number): num
   return column;
 }
 
+/** Each column's blocks, plus where landmark stamps were placed (`start` = first column). */
+interface Looks {
+  blocks: number[][];
+  landmarks: { stamp: string; start: number }[];
+}
+
 /**
  * Decides every column's looks from the looks stream only: runs of adjacent buildings may be dressed
  * as a landmark stamp (at most 2 per city), the rest get a family each. Pure.
@@ -46,7 +52,7 @@ export function chooseLooks(
   heights: readonly number[],
   types: readonly number[],
   seed: number,
-): { blocks: number[][]; landmarks: { stamp: string; start: number }[] } {
+): Looks {
   let state = seed;
   const rand = (): number => {
     const [v, next] = nextRandom(state);
@@ -55,7 +61,7 @@ export function chooseLooks(
   };
   const blocks: number[][] = heights.map(() => []);
   const families: (string | null)[] = heights.map(() => null);
-  const landmarks: { stamp: string; start: number }[] = [];
+  const landmarks: Looks['landmarks'] = [];
   let c = 0;
   while (c < heights.length) {
     if (heights[c]! <= 0) {
@@ -149,21 +155,22 @@ export function generateCity(level: number, opts: CityOptions): { city: City; rn
     if (opts.isClearable(without(mid))) hi = mid;
     else lo = mid + 1;
   }
-  for (let k = lo; k < occupied; k++) {
-    const city = without(k);
-    if (opts.isClearable(city)) {
-      city.blocks = chooseLooks(city.heights, types, looksSeed(opts.rngState, level)).blocks;
-      return { city, rngState: rng };
+  let city: City | undefined;
+  for (let k = lo; k < occupied && !city; k++) {
+    const candidate = without(k);
+    if (opts.isClearable(candidate)) city = candidate;
+  }
+
+  if (!city) {
+    // Even one building is too much: lower the last one until it passes (1 floor always does).
+    city = without(occupied - 1);
+    const c = city.heights.findIndex((h) => h > 0);
+    while (city.heights[c]! > 1 && !opts.isClearable(city)) {
+      city.heights[c]! -= 1;
+      city.blocks[c] = autoFill(plainFamily(types[c]!), city.heights[c]!);
     }
   }
 
-  // Even one building is too much: lower the last one until it passes (1 floor always does).
-  const last = without(occupied - 1);
-  const c = last.heights.findIndex((h) => h > 0);
-  while (last.heights[c]! > 1 && !opts.isClearable(last)) {
-    last.heights[c]! -= 1;
-    last.blocks[c] = autoFill(plainFamily(types[c]!), last.heights[c]!);
-  }
-  last.blocks = chooseLooks(last.heights, types, looksSeed(opts.rngState, level)).blocks;
-  return { city: last, rngState: rng };
+  city.blocks = chooseLooks(city.heights, types, looksSeed(opts.rngState, level)).blocks;
+  return { city, rngState: rng };
 }

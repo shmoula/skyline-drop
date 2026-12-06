@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { autoFill, blockIndex, BLOCKS, FAMILIES } from '../../src/game/blocks';
-import { chooseLooks, dressColumn, generateCity, looksSeed, type City } from '../../src/game/city';
+import { chooseLooks, dressColumn, generateCity, type City } from '../../src/game/city';
 import { STAMPS, stampById } from '../../src/game/stamps';
 
 const total = (c: City) => c.heights.reduce((a, b) => a + b, 0);
@@ -90,11 +90,6 @@ describe('generated cities', () => {
       }
     }
     expect(out).toMatchSnapshot();
-  });
-
-  it('derive the looks seed purely from rng state and level', () => {
-    expect(looksSeed(1, 1)).not.toBe(looksSeed(1, 2));
-    expect(looksSeed(1, 1)).toBe(looksSeed(1, 1));
   });
 
   it('use every new family and plain columns across seeds', () => {
