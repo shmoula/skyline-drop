@@ -1,5 +1,6 @@
 import { decodeCityAllowEmpty, encodeCity } from '../city/code';
-import type { EditorState } from '../editor/editor';
+import { newEditor, setBrush, setFamily, setMode, setStamp, type EditorMode, type EditorState } from '../editor/editor';
+import { plainFamily } from '../game/blocks';
 import { CURRENT_RULES } from '../game/rules';
 
 export const DRAFT_KEY = 'skylinedrop.draft';
@@ -9,7 +10,7 @@ const CITY_BEST_PREFIX = 'skylinedrop.city.';
 export function saveDraft(storage: Pick<Storage, 'setItem'> | null, e: EditorState): void {
   try {
     const code = encodeCity({ rules: CURRENT_RULES, city: e.city, name: e.name.trimEnd(), score: 0 });
-    storage?.setItem(DRAFT_KEY, JSON.stringify({ code, cleared: e.clearedScore, style: e.style }));
+    storage?.setItem(DRAFT_KEY, JSON.stringify({ code, cleared: e.clearedScore, mode: e.mode, family: e.family, brush: e.brush, stamp: e.stamp }));
   } catch {
     // Losing a draft is not worth interrupting the editor.
   }
@@ -22,14 +23,21 @@ export function loadDraft(storage: Pick<Storage, 'getItem'> | null): EditorState
     if (!raw) return null;
     const parsed: unknown = JSON.parse(raw);
     if (typeof parsed !== 'object' || parsed === null) return null;
-    const { code, cleared, style } = parsed as Record<string, unknown>;
+    const { code, cleared, style, mode, family, brush, stamp } = parsed as Record<string, unknown>;
     if (typeof code !== 'string') return null;
     const shared = decodeCityAllowEmpty(code);
     if (!shared) return null;
     const clearedScore =
       shared.rules === CURRENT_RULES && typeof cleared === 'number' && Number.isInteger(cleared) && cleared >= 0 ? cleared : null;
-    const st = typeof style === 'number' && Number.isInteger(style) && style >= 1 ? style : 1;
-    return { city: shared.city, style: st, name: shared.name, clearedScore };
+    // A draft from before families stored a plain building style instead.
+    const restoredFamily = family === undefined && typeof style === 'number' ? plainFamily(style) : family;
+    // Each setter ignores a value it doesn't accept, leaving the default; family first, as it resets the brush.
+    let e: EditorState = { ...newEditor(), city: shared.city, name: shared.name, clearedScore };
+    if (typeof restoredFamily === 'string') e = setFamily(e, restoredFamily);
+    if (typeof brush === 'number') e = setBrush(e, brush);
+    if (typeof mode === 'string') e = setMode(e, mode as EditorMode);
+    if (typeof stamp === 'string') e = setStamp(e, stamp);
+    return e;
   } catch {
     return null;
   }

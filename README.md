@@ -19,8 +19,14 @@ npm run build    # static site in dist/
 ## Build and share a city
 
 Press **Build a city** on the title screen, or open the game with `#edit` at
-the end of the address. Tap or drag on the picture to set each column's height
-(touch the ground to empty a column), pick a building style, and type your name.
+the end of the address. Pick a tool, tap or drag on the picture, and type your
+name:
+
+- **Draw** sets each column's height in the chosen building style (touch the
+  ground to empty a column).
+- **Paint** swaps single floors for another block of the style, like a clock or a dome.
+- **Stamp** drops a ready-made building, such as a cathedral or a fortress, with one tap.
+
 The draft is kept in your browser, so a reload doesn't lose it. CLEARABLE / TOO
 HARD in the corner is the game's own quick check.
 
