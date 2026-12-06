@@ -11,7 +11,7 @@ import {
   type EditorMode,
   type EditorState,
 } from '../editor/editor';
-import { STAMPS } from '../editor/stamps';
+import { STAMPS } from '../game/stamps';
 import type { Skin } from '../skin/types';
 
 type Img = HTMLImageElement;

@@ -3,7 +3,7 @@ import {
   applyAt, applyStroke, canPlay, canShare, clearAll, drawColumn, newEditor, paintBlock, placeStamp, recordClear, setBrush, setFamily,
   setMode, setName, setStamp, toShared,
 } from '../../src/editor/editor';
-import { stampById } from '../../src/editor/stamps';
+import { stampById } from '../../src/game/stamps';
 import { autoFill, blockIndex } from '../../src/game/blocks';
 import { COLS, GROUND_ROW } from '../../src/game/grid';
 

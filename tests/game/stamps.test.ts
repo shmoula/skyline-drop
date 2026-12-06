@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STAMPS, stampById } from '../../src/editor/stamps';
+import { STAMPS, stampById } from '../../src/game/stamps';
 import { BLOCKS, blockIndex } from '../../src/game/blocks';
 import { MAX_FLOORS } from '../../src/game/grid';
 
