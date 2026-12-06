@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { autoFill, blockIndex, BLOCKS, FAMILIES } from '../../src/game/blocks';
-import { dressColumn, generateCity, looksSeed, type City } from '../../src/game/city';
+import { chooseLooks, dressColumn, generateCity, looksSeed, type City } from '../../src/game/city';
 import { STAMPS, stampById } from '../../src/game/stamps';
 
 const total = (c: City) => c.heights.reduce((a, b) => a + b, 0);
 const familyOf = (col: readonly number[]) => (col.length ? BLOCKS[col[0]!]!.family : null);
+const stampFirsts = new Set(STAMPS.flatMap((s) => s.columns.map((col) => col[0]!)));
 const anything = () => true;
 const opts = (seed: number, isClearable: (c: City) => boolean = anything) => ({ rngState: seed, buildingTypes: 3, isClearable });
 
@@ -27,7 +28,10 @@ describe('generated cities', () => {
             const family = familyOf(city.blocks[c]!);
             expect(family).not.toBeNull();
             // A stamp-dressed column may swap its bottom piece (e.g. the fortress gate).
-            expect(city.blocks[c]!.slice(h >= 2 ? 1 : 0)).toEqual(autoFill(family!, h).slice(h >= 2 ? 1 : 0));
+            const col = city.blocks[c]!;
+            const from = h >= 2 ? 1 : 0;
+            expect(col.slice(from)).toEqual(autoFill(family!, h).slice(from));
+            if (col[0] !== autoFill(family!, h)[0]) expect(stampFirsts.has(col[0]!)).toBe(true);
           }
           else expect(city.blocks[c]).toEqual([]);
         });
@@ -123,41 +127,45 @@ describe('generated cities', () => {
     expect(dressColumn(stampById('clock-tower')!.columns[0]!, 6)).toEqual(autoFill('tower', 6));
   });
 
-  it('dress some runs as landmarks', () => {
-    // Greedy, left to right: stamps whose columns' families match consecutive columns.
-    const dressedRuns = (city: City): number => {
-      const fams = city.blocks.map(familyOf);
-      let n = 0;
-      for (let c = 0; c < fams.length; ) {
-        const hit = [...STAMPS]
-          .sort((a, b) => b.columns.length - a.columns.length)
-          .find((s) => s.columns.every((col, i) => fams[c + i] === BLOCKS[col[0]!]!.family));
-        if (hit && hit.columns.length > 1) {
-          n++;
-          c += hit.columns.length;
-        } else c++;
-      }
-      return n;
-    };
+  it('dress some campaign runs as landmarks, including a fortress gate', () => {
     let gates = 0;
-    let withStamp = 0;
     for (let seed = 1; seed <= 200; seed++) {
       const { city } = generateCity(4, opts(seed));
       if (city.blocks.some((col) => col[0] === blockIndex('fortress.gate'))) gates++;
-      // Family sequences can match by chance (a copied family), so only gates are bounded exactly.
-      expect(city.blocks.filter((col) => col[0] === blockIndex('fortress.gate')).length).toBeLessThanOrEqual(2);
-      if (dressedRuns(city) > 0) withStamp++;
     }
     expect(gates).toBeGreaterThan(0);
-    expect(withStamp).toBeGreaterThan(0);
   });
 
-  it('never dresses a multi-column stamp when no two buildings are adjacent', () => {
-    for (let seed = 1; seed <= 100; seed++) {
-      const only1 = (c: City) => c.heights.filter((h) => h > 0).length <= 1;
-      const { city } = generateCity(4, opts(seed, only1));
-      expect(city.heights.filter((h) => h > 0).length).toBeLessThanOrEqual(1);
-      expect(city.blocks.some((col) => col[0] === blockIndex('fortress.gate'))).toBe(false);
+  it('place at most 2 landmarks per city, each inside one run, dressed at its own heights', () => {
+    const heights = [3, 4, 5, 6, 7, 8, 0, 2, 3, 4, 5, 6, 0, 3, 4, 5, 6, 7, 8, 9];
+    const types = heights.map((_, i) => (i % 3) + 1);
+    const counts = new Set<number>();
+    for (let seed = 1; seed <= 300; seed++) {
+      const { blocks, landmarks } = chooseLooks(heights, types, seed);
+      counts.add(landmarks.length);
+      expect(landmarks.length).toBeLessThanOrEqual(2);
+      for (const { stamp, start } of landmarks) {
+        const s = stampById(stamp)!;
+        s.columns.forEach((col, i) => {
+          expect(heights[start + i]).toBeGreaterThan(0);
+          expect(blocks[start + i]).toEqual(dressColumn(col, heights[start + i]!));
+        });
+      }
     }
+    expect(counts).toContain(2);
+  });
+
+  it('never places a multi-column landmark when every run is a single building', () => {
+    const heights = [3, 0, 4, 0, 5, 0, 2, 0, 6];
+    const types = heights.map(() => 1);
+    let singles = 0;
+    for (let seed = 1; seed <= 300; seed++) {
+      const { landmarks } = chooseLooks(heights, types, seed);
+      for (const { stamp } of landmarks) {
+        singles++;
+        expect(stampById(stamp)!.columns).toHaveLength(1);
+      }
+    }
+    expect(singles).toBeGreaterThan(0);
   });
 });

@@ -38,36 +38,43 @@ export function dressColumn(stampColumn: readonly number[], height: number): num
   return column;
 }
 
-/** Rewrites `city.blocks` with a family per occupied column, drawn from the looks stream only. */
-function applyLooks(city: City, types: readonly number[], level: number, rngState: number): void {
-  let state = looksSeed(rngState, level);
+/**
+ * Decides every column's looks from the looks stream only: runs of adjacent buildings may be dressed
+ * as a landmark stamp (at most 2 per city), the rest get a family each. Pure.
+ */
+export function chooseLooks(
+  heights: readonly number[],
+  types: readonly number[],
+  seed: number,
+): { blocks: number[][]; landmarks: { stamp: string; start: number }[] } {
+  let state = seed;
   const rand = (): number => {
     const [v, next] = nextRandom(state);
     state = next;
     return v;
   };
-  const blocks: number[][] = city.heights.map(() => []);
-  const families: (string | null)[] = city.heights.map(() => null);
-  let stamps = 0;
+  const blocks: number[][] = heights.map(() => []);
+  const families: (string | null)[] = heights.map(() => null);
+  const landmarks: { stamp: string; start: number }[] = [];
   let c = 0;
-  while (c < city.heights.length) {
-    if (city.heights[c]! <= 0) {
+  while (c < heights.length) {
+    if (heights[c]! <= 0) {
       c++;
       continue;
     }
     let end = c;
-    while (end < city.heights.length && city.heights[end]! > 0) end++;
+    while (end < heights.length && heights[end]! > 0) end++;
     let start = c;
     c = end;
-    if (stamps < 2 && rand() < 0.4) {
+    if (landmarks.length < 2 && rand() < 0.4) {
       const fits = STAMPS.filter((s) => s.columns.length <= end - start);
       if (fits.length) {
         const stamp = fits[Math.floor(rand() * fits.length)]!;
         stamp.columns.forEach((col, i) => {
-          blocks[start + i] = dressColumn(col, city.heights[start + i]!);
+          blocks[start + i] = dressColumn(col, heights[start + i]!);
         });
+        landmarks.push({ stamp: stamp.id, start });
         start += stamp.columns.length;
-        stamps++;
       }
     }
     for (let k = start; k < end; k++) {
@@ -78,10 +85,10 @@ function applyLooks(city: City, types: readonly number[], level: number, rngStat
         const options = [plainFamily(types[k]!), ...THEMED];
         families[k] = options[Math.floor(rand() * options.length)]!;
       }
-      blocks[k] = autoFill(families[k]!, city.heights[k]!);
+      blocks[k] = autoFill(families[k]!, heights[k]!);
     }
   }
-  city.blocks = blocks;
+  return { blocks, landmarks };
 }
 
 /**
@@ -145,7 +152,7 @@ export function generateCity(level: number, opts: CityOptions): { city: City; rn
   for (let k = lo; k < occupied; k++) {
     const city = without(k);
     if (opts.isClearable(city)) {
-      applyLooks(city, types, level, opts.rngState);
+      city.blocks = chooseLooks(city.heights, types, looksSeed(opts.rngState, level)).blocks;
       return { city, rngState: rng };
     }
   }
@@ -157,6 +164,6 @@ export function generateCity(level: number, opts: CityOptions): { city: City; rn
     last.heights[c]! -= 1;
     last.blocks[c] = autoFill(plainFamily(types[c]!), last.heights[c]!);
   }
-  applyLooks(last, types, level, opts.rngState);
+  last.blocks = chooseLooks(last.heights, types, looksSeed(opts.rngState, level)).blocks;
   return { city: last, rngState: rng };
 }
