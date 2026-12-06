@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { legacyType } from '../../src/game/blocks';
-import { generateCity, type City } from '../../src/game/city';
+import { autoFill, BLOCKS, FAMILIES } from '../../src/game/blocks';
+import { generateCity, looksSeed, type City } from '../../src/game/city';
 
 const total = (c: City) => c.heights.reduce((a, b) => a + b, 0);
+const familyOf = (col: readonly number[]) => (col.length ? BLOCKS[col[0]!]!.family : null);
 const anything = () => true;
 const opts = (seed: number, isClearable: (c: City) => boolean = anything) => ({ rngState: seed, buildingTypes: 3, isClearable });
 
@@ -21,7 +22,11 @@ describe('generated cities', () => {
           expect(h).toBeLessThanOrEqual(hi);
         }
         city.heights.forEach((h, c) => {
-          if (h > 0) expect([1, 2, 3]).toContain(legacyType(city.blocks[c]!));
+          if (h > 0) {
+            const family = familyOf(city.blocks[c]!);
+            expect(family).not.toBeNull();
+            expect(city.blocks[c]).toEqual(autoFill(family!, h));
+          }
           else expect(city.blocks[c]).toEqual([]);
         });
       }
@@ -41,6 +46,9 @@ describe('generated cities', () => {
   it('lower a single building only when even one is too much', () => {
     const { city } = generateCity(12, opts(5, (c) => total(c) <= 2));
     expect(city.heights.filter((h) => h > 0)).toEqual([2]);
+    const col = city.blocks[city.heights.findIndex((h) => h > 0)]!;
+    expect(col).toHaveLength(2);
+    expect(new Set(col.map((b) => BLOCKS[b]!.family)).size).toBe(1);
     city.heights.forEach((h, c) => expect(city.blocks[c]).toHaveLength(h));
   });
 
@@ -54,18 +62,6 @@ describe('generated cities', () => {
     }
   });
 
-  it('campaign layout is pinned', () => {
-    const isClearable = (c: City) => total(c) <= 60;
-    const out: { heights: number[]; types: number[] }[] = [];
-    for (let seed = 1; seed <= 20; seed++) {
-      for (let level = 1; level <= 6; level++) {
-        const { city } = generateCity(level, opts(seed, isClearable));
-        out.push({ heights: city.heights, types: city.blocks.map((col) => legacyType(col) ?? 0) });
-      }
-    }
-    expect(out).toMatchSnapshot();
-  });
-
   it('campaign heights and rng are pinned', () => {
     const isClearable = (c: City) => total(c) <= 60;
     const out: { heights: number[]; rngState: number }[] = [];
@@ -76,6 +72,34 @@ describe('generated cities', () => {
       }
     }
     expect(out).toMatchSnapshot();
+  });
+
+  it('derive the looks seed purely from rng state and level', () => {
+    expect(looksSeed(1, 1)).not.toBe(looksSeed(1, 2));
+    expect(looksSeed(1, 1)).toBe(looksSeed(1, 1));
+  });
+
+  it('use every new family and plain columns across seeds', () => {
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 200; seed++) {
+      const { city } = generateCity(3, opts(seed, (c) => total(c) <= 60));
+      for (const col of city.blocks) {
+        const family = familyOf(col);
+        if (family) seen.add(family);
+      }
+    }
+    for (const family of FAMILIES.filter((f) => !f.startsWith('plain-'))) expect(seen).toContain(family);
+    expect([...seen].some((f) => f.startsWith('plain-'))).toBe(true);
+  });
+
+  it('keeps plain columns as plain-1 when there is one building type', () => {
+    for (let seed = 1; seed <= 50; seed++) {
+      const { city } = generateCity(3, { rngState: seed, buildingTypes: 1, isClearable: anything });
+      for (const col of city.blocks) {
+        const family = familyOf(col);
+        if (family?.startsWith('plain-')) expect(family).toBe('plain-1');
+      }
+    }
   });
 
   it('are the same for the same seed', () => {
