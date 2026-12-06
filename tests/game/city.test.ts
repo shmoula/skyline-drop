@@ -58,6 +58,18 @@ describe('generated cities', () => {
     city.heights.forEach((h, c) => expect(city.blocks[c]).toHaveLength(h));
   });
 
+  it('gives lowered buildings themed looks for some seeds', () => {
+    let themed = 0;
+    for (let seed = 1; seed <= 100; seed++) {
+      const { city } = generateCity(12, opts(seed, (c) => total(c) <= 2));
+      city.heights.forEach((h, c) => {
+        const family = familyOf(city.blocks[c]!);
+        if (h > 0 && family && !family.startsWith('plain-')) themed++;
+      });
+    }
+    expect(themed).toBeGreaterThan(0);
+  });
+
   it('keep one block per floor in every generated city', () => {
     for (let seed = 1; seed <= 20; seed++) {
       for (let level = 1; level <= 6; level++) {
@@ -167,5 +179,28 @@ describe('generated cities', () => {
       }
     }
     expect(singles).toBeGreaterThan(0);
+  });
+
+  it('copies the left neighbour family about half the time (districts)', () => {
+    const heights = Array.from({ length: 20 }, () => 3);
+    const types = heights.map(() => 1);
+    let pairs = 0;
+    let same = 0;
+    for (let seed = 1; seed <= 300; seed++) {
+      const { blocks, landmarks } = chooseLooks(heights, types, seed);
+      const inLandmark = new Set<number>();
+      for (const { stamp, start } of landmarks) {
+        stampById(stamp)!.columns.forEach((_, i) => inLandmark.add(start + i));
+      }
+      for (let c = 1; c < heights.length; c++) {
+        if (inLandmark.has(c) || inLandmark.has(c - 1)) continue;
+        pairs++;
+        if (familyOf(blocks[c]!) === familyOf(blocks[c - 1]!)) same++;
+      }
+    }
+    expect(pairs).toBeGreaterThan(0);
+    const share = same / pairs;
+    expect(share).toBeGreaterThan(0.4);
+    expect(share).toBeLessThan(0.75);
   });
 });
