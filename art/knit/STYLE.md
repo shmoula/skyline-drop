@@ -42,4 +42,5 @@ Background colour: `#000000` (black), from `skin.json`.
 `legend.json`, so one set of drawings serves both skins. Only the charts in
 this folder are redrawn for green on black: `explosion`, `flames`, `rubble`,
 the refinery flare, the plant chimney, the tower wall, spire base and spire,
-the cathedral drum, dome base and dome, and all four fortress blocks.
+the cathedral drum, dome base and dome, all four fortress blocks, and the Spasskaya star (a bright star over a
+dim-textured spire, since classic's red star would vanish into the sky).

@@ -82,18 +82,23 @@ const NEW_BLOCKS: ReadonlyArray<readonly [string, string]> = [
   ['datacenter.dish', 'cap'],
   ['fortress.base', 'plinth'], ['fortress.gate', 'plinth'], ['fortress.wall', 'wall'],
   ['fortress.battlement', 'cap'],
+  ['kremlin.gate', 'plinth'], ['kremlin.wall', 'wall'], ['kremlin.merlons', 'cap'],
+  ['spasskaya.wall', 'wall'], ['spasskaya.clock', 'feature'], ['spasskaya.tent', 'feature'],
+  ['spasskaya.star', 'cap'],
+  ['basil.plinth', 'plinth'], ['basil.wall', 'wall'], ['basil.drum', 'feature'],
+  ['basil.tent', 'feature'], ['basil.dome', 'cap'],
 ];
 
 describe('block catalogue: new families', () => {
-  it('appends 29 blocks in table order with the right roles', () => {
-    expect(BLOCKS.length).toBe(35);
+  it('appends 41 blocks in table order with the right roles', () => {
+    expect(BLOCKS.length).toBe(47);
     expect(BLOCKS.length).toBeLessThanOrEqual(MAX_BLOCKS);
     expect(BLOCKS.slice(6).map((b) => b.id)).toEqual(NEW_BLOCKS.map(([id]) => id));
     for (const [id, role] of NEW_BLOCKS) expect(BLOCKS[blockIndex(id)]!.role).toBe(role);
   });
 
   it('gives each new family exactly one wall and one cap', () => {
-    for (const f of ['tower', 'cathedral', 'refinery', 'plant', 'datacenter', 'fortress']) {
+    for (const f of ['tower', 'cathedral', 'refinery', 'plant', 'datacenter', 'fortress', 'kremlin', 'spasskaya', 'basil']) {
       const own = BLOCKS.filter((b) => b.family === f);
       expect(own.filter((b) => b.role === 'wall')).toHaveLength(1);
       expect(own.filter((b) => b.role === 'cap')).toHaveLength(1);
@@ -108,6 +113,7 @@ describe('fill recipes', () => {
   it('lists the families in catalogue order', () => {
     expect(FAMILIES).toEqual([
       'plain-1', 'plain-2', 'plain-3', 'tower', 'cathedral', 'refinery', 'plant', 'datacenter', 'fortress',
+      'kremlin', 'spasskaya', 'basil',
     ]);
   });
 

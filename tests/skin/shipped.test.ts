@@ -48,7 +48,7 @@ function shippedSkinProblems(skin: string): string[] {
   }
 
   for (const b of BLOCKS) {
-    if (plainNumber(b.family) !== null || b.role === 'plinth' || b.family === 'fortress') continue;
+    if (plainNumber(b.family) !== null || b.role === 'plinth' || b.family === 'fortress' || b.family === 'kremlin') continue;
     const f = blockFile(b.id);
     const png = images[f];
     if (png && !edgesTransparent(png)) problems.push(`${skin}/${f}: columns 0 and 15 must be transparent (edge rule)`);

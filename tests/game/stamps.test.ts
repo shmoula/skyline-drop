@@ -12,6 +12,7 @@ describe('stamps', () => {
       ['plant', 'Power plant', 2],
       ['datacenter', 'Data center', 3],
       ['fortress', 'Fortress', 5],
+      ['kremlin', 'Kremlin', 7],
     ]);
   });
 
@@ -42,5 +43,15 @@ describe('stamps', () => {
     expect(f[1]).toEqual(f[0]);
     expect(f[2]![0]).toBe(blockIndex('fortress.gate'));
     expect(stampById('nope')).toBeUndefined();
+  });
+
+  it('puts St. Basil\'s beside the Kremlin wall and its Spasskaya tower', () => {
+    const k = stampById('kremlin')!.columns;
+    expect(k[0]).toEqual(k[2]);
+    expect(k[1]!.at(-1)).toBe(blockIndex('basil.dome'));
+    expect(k[1]!.length).toBeGreaterThan(k[0]!.length);
+    expect(k[3]).toEqual(k[5]);
+    expect(k[4]![0]).toBe(blockIndex('kremlin.gate'));
+    expect(k[4]!.at(-1)).toBe(blockIndex('spasskaya.star'));
   });
 });

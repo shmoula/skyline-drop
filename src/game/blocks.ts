@@ -53,6 +53,18 @@ export const BLOCKS: readonly BlockDef[] = Object.freeze([
   def('fortress.gate', 'plinth'),
   def('fortress.wall', 'wall'),
   def('fortress.battlement', 'cap'),
+  def('kremlin.gate', 'plinth'),
+  def('kremlin.wall', 'wall'),
+  def('kremlin.merlons', 'cap'),
+  def('spasskaya.wall', 'wall'),
+  def('spasskaya.clock', 'feature'),
+  def('spasskaya.tent', 'feature'),
+  def('spasskaya.star', 'cap'),
+  def('basil.plinth', 'plinth'),
+  def('basil.wall', 'wall'),
+  def('basil.drum', 'feature'),
+  def('basil.tent', 'feature'),
+  def('basil.dome', 'cap'),
 ]);
 
 /** Catalogue index of a block id, or -1 when unknown. */
@@ -102,6 +114,9 @@ export const RECIPES: Readonly<Record<string, Recipe>> = Object.freeze({
   plant: recipe('plant', ['plinth'], ['tank'], ['chimney', 'smoke']),
   datacenter: recipe('datacenter', ['plinth'], ['vents'], ['dish']),
   fortress: recipe('fortress', ['base'], [], ['battlement']),
+  kremlin: recipe('kremlin', [], [], ['merlons']),
+  spasskaya: recipe('spasskaya', [], ['clock'], ['tent', 'star']),
+  basil: recipe('basil', ['plinth'], ['drum'], ['dome']),
 });
 
 /** Families in catalogue order. */
