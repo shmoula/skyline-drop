@@ -1,5 +1,5 @@
 import { autoFill, BLOCKS, FAMILIES, wallOf } from '../game/blocks';
-import { stampById } from './stamps';
+import { stampById } from '../game/stamps';
 import { foldName, type SharedCity } from '../city/code';
 import type { City } from '../game/city';
 import { COLS, GROUND_ROW, MAX_FLOORS } from '../game/grid';

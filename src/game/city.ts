@@ -1,6 +1,7 @@
-import { autoFill, plainFamily } from './blocks';
+import { autoFill, BLOCKS, blockIndex, plainFamily, RECIPES } from './blocks';
 import { COLS, MAX_FLOORS } from './grid';
 import { nextRandom } from './rng';
+import { STAMPS } from './stamps';
 
 export interface City {
   /** Floors per column (length COLS); 0 = empty. */
@@ -14,6 +15,86 @@ export interface CityOptions {
   buildingTypes: number;
   /** Can a player clear this city on this level? Decides how much of the drawn city is kept. */
   isClearable: (city: City) => boolean;
+}
+
+/** Seed of the looks stream: separate from the main stream so heights and layout never depend on looks. */
+function looksSeed(rngState: number, level: number): number {
+  return (rngState ^ 0x5bd1e995 ^ Math.imul(level, 0x9e3779b1)) | 0;
+}
+
+/** Looks families: the column's plain option, or one of the themed families. */
+const THEMED = ['tower', 'cathedral', 'refinery', 'plant', 'datacenter', 'fortress'];
+
+/**
+ * A column dressed like a stamp column: the stamp column's family, filled to `height`. The stamp's
+ * special bottom piece (e.g. the fortress gate) replaces the plain base once there are 2+ floors.
+ */
+export function dressColumn(stampColumn: readonly number[], height: number): number[] {
+  const first = stampColumn[0]!;
+  const family = BLOCKS[first]!.family;
+  const column = autoFill(family, height);
+  const base = RECIPES[family]?.base[0];
+  if (height >= 2 && base !== undefined && first !== blockIndex(base)) column[0] = first;
+  return column;
+}
+
+/** Each column's blocks, plus where landmark stamps were placed (`start` = first column). */
+interface Looks {
+  blocks: number[][];
+  landmarks: { stamp: string; start: number }[];
+}
+
+/**
+ * Decides every column's looks from the looks stream only: runs of adjacent buildings may be dressed
+ * as a landmark stamp (at most 2 per city), the rest get a family each. Pure.
+ */
+export function chooseLooks(
+  heights: readonly number[],
+  types: readonly number[],
+  seed: number,
+): Looks {
+  let state = seed;
+  const rand = (): number => {
+    const [v, next] = nextRandom(state);
+    state = next;
+    return v;
+  };
+  const blocks: number[][] = heights.map(() => []);
+  const families: (string | null)[] = heights.map(() => null);
+  const landmarks: Looks['landmarks'] = [];
+  let c = 0;
+  while (c < heights.length) {
+    if (heights[c]! <= 0) {
+      c++;
+      continue;
+    }
+    let end = c;
+    while (end < heights.length && heights[end]! > 0) end++;
+    let start = c;
+    c = end;
+    if (landmarks.length < 2 && rand() < 0.4) {
+      const fits = STAMPS.filter((s) => s.columns.length <= end - start);
+      if (fits.length) {
+        const stamp = fits[Math.floor(rand() * fits.length)]!;
+        stamp.columns.forEach((col, i) => {
+          blocks[start + i] = dressColumn(col, heights[start + i]!);
+        });
+        landmarks.push({ stamp: stamp.id, start });
+        start += stamp.columns.length;
+      }
+    }
+    for (let k = start; k < end; k++) {
+      const left = k > start ? families[k - 1] : null;
+      if (left && rand() < 0.5) {
+        families[k] = left;
+      } else {
+        const options = [plainFamily(types[k]!), ...THEMED];
+        families[k] = options[Math.floor(rand() * options.length)]!;
+      }
+      blocks[k] = autoFill(families[k]!, heights[k]!);
+    }
+  }
+  return { blocks, landmarks };
 }
 
 /**
@@ -74,17 +155,22 @@ export function generateCity(level: number, opts: CityOptions): { city: City; rn
     if (opts.isClearable(without(mid))) hi = mid;
     else lo = mid + 1;
   }
-  for (let k = lo; k < occupied; k++) {
-    const city = without(k);
-    if (opts.isClearable(city)) return { city, rngState: rng };
+  let city: City | undefined;
+  for (let k = lo; k < occupied && !city; k++) {
+    const candidate = without(k);
+    if (opts.isClearable(candidate)) city = candidate;
   }
 
-  // Even one building is too much: lower the last one until it passes (1 floor always does).
-  const last = without(occupied - 1);
-  const c = last.heights.findIndex((h) => h > 0);
-  while (last.heights[c]! > 1 && !opts.isClearable(last)) {
-    last.heights[c]! -= 1;
-    last.blocks[c] = autoFill(plainFamily(types[c]!), last.heights[c]!);
+  if (!city) {
+    // Even one building is too much: lower the last one until it passes (1 floor always does).
+    city = without(occupied - 1);
+    const c = city.heights.findIndex((h) => h > 0);
+    while (city.heights[c]! > 1 && !opts.isClearable(city)) {
+      city.heights[c]! -= 1;
+      city.blocks[c] = autoFill(plainFamily(types[c]!), city.heights[c]!);
+    }
   }
-  return { city: last, rngState: rng };
+
+  city.blocks = chooseLooks(city.heights, types, looksSeed(opts.rngState, level)).blocks;
+  return { city, rngState: rng };
 }

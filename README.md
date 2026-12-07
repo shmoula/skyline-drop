@@ -3,7 +3,8 @@
 A one-button city-bomber for desktop and phone browsers. Your plane flies by
 itself, dropping one row lower every time it crosses the screen. Press to drop a
 bomb (one at a time) and flatten the city before you fly into it. Clear the city
-and you land; the next city is taller and denser.
+and you land; the next city is taller and denser. Random cities now mix building
+families, with the occasional landmark (a clock tower, a cathedral, a fortress).
 
 **Controls:** Space, Enter, or a mouse click or tap on the game screen.
 

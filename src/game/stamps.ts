@@ -1,4 +1,4 @@
-import { blockIndex } from '../game/blocks';
+import { blockIndex } from './blocks';
 
 /** A prefab of building columns; each column holds block indices, bottom to top. */
 export interface Stamp {
