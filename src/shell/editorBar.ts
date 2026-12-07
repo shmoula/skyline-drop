@@ -109,6 +109,8 @@ function swatchButton(label: string, picture: HTMLCanvasElement, onClick: () => 
 }
 
 const press = (b: HTMLElement, on: boolean) => b.setAttribute('aria-pressed', String(on));
+/** Hide a tool group but keep its space, so the bar is the same height in every mode. */
+const off = (g: HTMLElement, on: boolean) => g.classList.toggle('off', on);
 
 /** The editor's two-row bar: tools (mode toggle and its palette), then name, Clear all, Play and Share. */
 export function createEditorBar(skin: Skin<Img>, actions: EditorBarActions): EditorBar {
@@ -163,20 +165,21 @@ export function createEditorBar(skin: Skin<Img>, actions: EditorBarActions): Edi
   const playBtn = button('Play', actions.play);
   const shareBtn = button('Share', actions.share);
 
-  const toolsRow = group('row', [modes, families, blocks, stamps]);
+  // Families + blocks (Draw, Paint) and stamps (Stamp) share one grid cell, sized to the taller of the two.
+  const palette = group('palette', [group('layer', [families, blocks]), group('layer', [stamps])]);
+  const toolsRow = group('row', [modes, palette]);
   const controlsRow = group('row', [name, clearBtn, playBtn, shareBtn]);
 
   const refresh = (e: EditorState) => {
     const show = visibleTools(e.mode);
     MODES.forEach(({ mode }, i) => press(modeButtons[i]!, e.mode === mode));
-    families.hidden = !show.families;
-    blocks.hidden = !show.blocks;
-    stamps.hidden = !show.stamps;
-    if (show.families) FAMILIES.forEach((f, i) => press(familyButtons[i]!, e.family === f));
-    if (show.blocks) {
-      if (paletteFamily !== e.family) buildPalette(e.family);
-      blockButtons.forEach((b) => press(b.el, e.brush === b.index));
-    }
+    off(families, !show.families);
+    off(blocks, !show.blocks);
+    off(stamps, !show.stamps);
+    FAMILIES.forEach((f, i) => press(familyButtons[i]!, e.family === f));
+    // Built in every mode, so the hidden palette already holds its space before Paint is first chosen.
+    if (paletteFamily !== e.family) buildPalette(e.family);
+    blockButtons.forEach((b) => press(b.el, e.brush === b.index));
     if (show.stamps) STAMPS.forEach((s, i) => press(stampButtons[i]!, e.stamp === s.id));
     playBtn.disabled = !canPlay(e);
     shareBtn.disabled = !canShare(e);
