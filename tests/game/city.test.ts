@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { autoFill, blockIndex, BLOCKS, FAMILIES } from '../../src/game/blocks';
-import { chooseLooks, dressColumn, generateCity, type City } from '../../src/game/city';
+import { autoFill, blockIndex, BLOCKS, FAMILIES, plainNumber, RECIPES } from '../../src/game/blocks';
+import { chooseLooks, dressColumn, generateCity, THEMED, type City } from '../../src/game/city';
 import { STAMPS, stampById } from '../../src/game/stamps';
 
 const total = (c: City) => c.heights.reduce((a, b) => a + b, 0);
@@ -197,5 +197,19 @@ describe('generated cities', () => {
     const share = same / pairs;
     expect(share).toBeGreaterThan(0.4);
     expect(share).toBeLessThan(0.75);
+  });
+});
+
+describe('themed families', () => {
+  it('include every non-plain family in the catalogue', () => {
+    const themed = new Set(THEMED);
+    for (const family of Object.keys(RECIPES)) {
+      if (plainNumber(family) === null) expect(themed.has(family), family).toBe(true);
+    }
+    expect(THEMED.some((f) => plainNumber(f) !== null)).toBe(false);
+  });
+
+  it('keep the order that existing seeds were drawn with', () => {
+    expect(THEMED.slice(0, 6)).toEqual(['tower', 'cathedral', 'refinery', 'plant', 'datacenter', 'fortress']);
   });
 });
