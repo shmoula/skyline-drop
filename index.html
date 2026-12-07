@@ -16,7 +16,7 @@
              background: #111; border-top: 1px solid #333; color: #fff; font: 13px/1.2 monospace; }
       #bar[hidden] { display: none; }
       #bar button, #bar input { font: inherit; color: #fff; background: #222; border: 1px solid #666;
-                                border-radius: 3px; padding: 0 10px; height: 34px; box-sizing: border-box; }
+                                border-radius: 3px; padding: 0 10px; height: 44px; box-sizing: border-box; }
       #bar button:not(:disabled) { cursor: pointer; }
       #bar button:disabled { opacity: 0.4; }
       #bar input { width: 12ch; text-transform: uppercase; }
@@ -27,6 +27,9 @@
       #bar .modes button:first-child { border-radius: 3px 0 0 3px; margin-left: 0; }
       #bar .modes button:last-child { border-radius: 0 3px 3px 0; }
       #bar .modes button[aria-pressed="true"] { position: relative; color: #000; background: #fd0; border-color: #fd0; }
+      #bar .palette { flex-basis: 100%; display: grid; justify-items: center; }
+      #bar .palette > .layer { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+      #bar .off { visibility: hidden; }
       #bar .tools { display: flex; flex-wrap: wrap; gap: 4px; align-items: flex-end; justify-content: center; }
       #bar .swatch { padding: 3px; width: auto; height: auto; min-width: 44px; min-height: 44px;
                      display: flex; align-items: center; justify-content: center; }
