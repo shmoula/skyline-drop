@@ -19,6 +19,8 @@ function ids(...parts: string[]): number[] {
 
 const cathedralSide = ids('cathedral.plinth', 'cathedral.wall', 'cathedral.drum', 'cathedral.dome-base', 'cathedral.dome');
 const dataCenterTall = ids('datacenter.plinth', 'datacenter.wall×2', 'datacenter.vents', 'datacenter.dish');
+const basilSide = ids('basil.plinth', 'basil.wall', 'basil.drum', 'basil.dome');
+const kremlinWall = ids('kremlin.wall×2', 'kremlin.merlons');
 const fortressEdge = ids('fortress.base', 'fortress.wall', 'fortress.battlement');
 
 export const STAMPS: readonly Stamp[] = Object.freeze([
@@ -68,6 +70,20 @@ export const STAMPS: readonly Stamp[] = Object.freeze([
       ids('fortress.gate', 'fortress.wall', 'fortress.battlement'),
       fortressEdge,
       fortressEdge,
+    ],
+  },
+  {
+    // St. Basil's (two onion domes round the tall tent) beside the Kremlin wall and the Spasskaya tower.
+    id: 'kremlin',
+    name: 'Kremlin',
+    columns: [
+      basilSide,
+      ids('basil.plinth', 'basil.wall×2', 'basil.drum', 'basil.tent', 'basil.dome'),
+      basilSide,
+      kremlinWall,
+      ids('kremlin.gate', 'kremlin.wall', 'spasskaya.wall×2', 'spasskaya.clock', 'spasskaya.tent', 'spasskaya.star'),
+      kremlinWall,
+      kremlinWall,
     ],
   },
 ]);

@@ -48,7 +48,7 @@ Background colour: `#FFFFFF` (white), from `skin.json`.
 Block kit tiles (`block-<family>-<name>.chart`) are 16×8 and stack bottom to
 top in the order of the catalogue in `src/game/blocks.ts`.
 
-- **Edge rule:** `plinth` blocks and every `fortress` block span all 16
+- **Edge rule:** `plinth` blocks and every `fortress` and `kremlin` block span all 16
   columns, so neighbouring columns join. Every other block leaves columns 0
   and 15 transparent, the same rule as the buildings.
 - Stacked blocks line up on the same outline columns as the wall.
@@ -70,6 +70,15 @@ Families:
   rooftop dish with a yellow feed.
 - **Fortress** — red wall with a row of small yellow windows; arched gate
   with a portcullis; stone base; crenellations with arrow slits.
+- **Kremlin** — full-width red brick wall with grey mortar and dark slits;
+  swallowtail merlons; arched gate trimmed in white.
+- **Spasskaya** — 12 px brick tower (outline columns 2 and 13) with white
+  cornices and framed panes; yellow clock face; tiered tent with yellow
+  pinnacles; green spire under a red star.
+- **Basil** — St. Basil's: white-and-red arcade plinth; red wall with
+  light-blue panes; red/yellow striped drum on white kokoshnik arches; tall
+  white tent netted in yellow; green/yellow swirled onion dome with a gold
+  finial.
 
 Effects:
 

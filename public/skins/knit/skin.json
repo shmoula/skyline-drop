@@ -35,6 +35,18 @@
     "fortress.base",
     "fortress.gate",
     "fortress.wall",
-    "fortress.battlement"
+    "fortress.battlement",
+    "kremlin.gate",
+    "kremlin.wall",
+    "kremlin.merlons",
+    "spasskaya.wall",
+    "spasskaya.clock",
+    "spasskaya.tent",
+    "spasskaya.star",
+    "basil.plinth",
+    "basil.wall",
+    "basil.drum",
+    "basil.tent",
+    "basil.dome"
   ]
 }
