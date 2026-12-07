@@ -1,4 +1,4 @@
-import { autoFill, BLOCKS, blockIndex, plainFamily, RECIPES } from './blocks';
+import { autoFill, BLOCKS, blockIndex, FAMILIES, plainFamily, plainNumber, RECIPES } from './blocks';
 import { COLS, MAX_FLOORS } from './grid';
 import { nextRandom } from './rng';
 import { STAMPS } from './stamps';
@@ -22,8 +22,11 @@ function looksSeed(rngState: number, level: number): number {
   return (rngState ^ 0x5bd1e995 ^ Math.imul(level, 0x9e3779b1)) | 0;
 }
 
-/** Looks families: the column's plain option, or one of the themed families. */
-const THEMED = ['tower', 'cathedral', 'refinery', 'plant', 'datacenter', 'fortress'];
+/**
+ * Looks families: the column's plain option, or one of the themed families. Every non-plain family in
+ * the catalogue, in catalogue order; that order feeds the looks stream, so new families go last.
+ */
+export const THEMED: readonly string[] = FAMILIES.filter((f) => plainNumber(f) === null);
 
 /**
  * A column dressed like a stamp column: the stamp column's family, filled to `height`. The stamp's
