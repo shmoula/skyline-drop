@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitSafe, fitViewport } from '../../src/shell/viewport';
+import { edgeStrips, fitSafe, fitViewport } from '../../src/shell/viewport';
 
 describe('fitViewport', () => {
   it('uses an exact integer scale when it fills the window', () => {
@@ -50,5 +50,27 @@ describe('fitSafe', () => {
     const v = fitSafe({ left: 0, top: 47, right: 375, bottom: 778 }, 812, 120);
     expect(v.y + v.height).toBeLessThanOrEqual(812 - 120 + 1e-6);
     expect(v.y).toBeGreaterThanOrEqual(47);
+  });
+});
+
+describe('edgeStrips', () => {
+  it('returns nothing when the picture fills the window', () => {
+    expect(edgeStrips(fitViewport(1280, 800), 1280, 800)).toEqual([]);
+  });
+
+  it('stretches the outer columns into side bars', () => {
+    const vp = { scale: 2, x: 100, y: 0, width: 640, height: 400 };
+    expect(edgeStrips(vp, 840, 400)).toEqual([
+      { sx: 0, sy: 0, sw: 1, sh: 200, dx: 0, dy: 0, dw: 100, dh: 400 },
+      { sx: 319, sy: 0, sw: 1, sh: 200, dx: 740, dy: 0, dw: 100, dh: 400 },
+    ]);
+  });
+
+  it('stretches the outer rows across the full width into top and bottom bars', () => {
+    const vp = { scale: 1, x: 0, y: 50, width: 320, height: 200 };
+    expect(edgeStrips(vp, 320, 300)).toEqual([
+      { sx: 0, sy: 0, sw: 320, sh: 1, dx: 0, dy: 0, dw: 320, dh: 50 },
+      { sx: 0, sy: 199, sw: 320, sh: 1, dx: 0, dy: 250, dw: 320, dh: 50 },
+    ]);
   });
 });

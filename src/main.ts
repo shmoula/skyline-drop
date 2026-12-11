@@ -22,7 +22,7 @@ import { button, createEditorBar } from './shell/editorBar';
 import { createButton } from './shell/input';
 import { createLoupe } from './shell/loupe';
 import { parseRoute, shareUrl } from './shell/route';
-import { fitSafe } from './shell/viewport';
+import { edgeStrips, fitSafe, type Strip } from './shell/viewport';
 import { loadSkin } from './skin/load';
 import type { Skin } from './skin/types';
 
@@ -121,6 +121,10 @@ async function start(): Promise<void> {
   const screen = document.getElementById('game') as HTMLCanvasElement;
   const bar = document.getElementById('bar')!;
   const safe = document.getElementById('safe')!;
+  const backdrop = document.getElementById('backdrop') as HTMLCanvasElement;
+  const backdropCtx = backdrop.getContext('2d')!;
+  // The spare space around the picture, refilled from the picture's edges every play frame.
+  let strips: Strip[] = [];
   const out = screen.getContext('2d')!;
   const offscreen = document.createElement('canvas');
   offscreen.width = SCREEN_W;
@@ -141,6 +145,15 @@ async function start(): Promise<void> {
     Object.assign(screen.style, { left: `${vp.x}px`, top: `${vp.y}px`, width: `${vp.width}px`, height: `${vp.height}px` });
     screen.width = Math.round(vp.width * dpr);
     screen.height = Math.round(vp.height * dpr);
+    backdrop.width = Math.round(window.innerWidth * dpr);
+    backdrop.height = Math.round(window.innerHeight * dpr);
+    strips = edgeStrips(vp, window.innerWidth, window.innerHeight).map((s) => ({
+      ...s,
+      dx: s.dx * dpr,
+      dy: s.dy * dpr,
+      dw: s.dw * dpr,
+      dh: s.dh * dpr,
+    }));
   };
   window.addEventListener('resize', fit);
   window.addEventListener('orientationchange', fit);
@@ -424,6 +437,11 @@ async function start(): Promise<void> {
     }
     out.imageSmoothingEnabled = false;
     out.drawImage(offscreen, 0, 0, screen.width, screen.height);
+    backdropCtx.clearRect(0, 0, backdrop.width, backdrop.height);
+    if (current !== null) {
+      backdropCtx.imageSmoothingEnabled = false;
+      for (const st of strips) backdropCtx.drawImage(offscreen, st.sx, st.sy, st.sw, st.sh, st.dx, st.dy, st.dw, st.dh);
+    }
     if (finger) {
       // Leaving the editor or switching away from Paint ends the loupe, even mid-touch.
       if (current === null && editor?.mode === 'paint') loupe.draw(offscreen, finger.col, finger.row, finger.x, finger.y);
