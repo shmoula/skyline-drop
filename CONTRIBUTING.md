@@ -10,7 +10,7 @@ and include the share link if the problem happens in a particular city.
 
 ## Development setup
 
-Requires Node.js 22 or later.
+Requires Node.js 22.12 or later on the 22 line, 24, or 26 and newer (what Vite and Vitest support).
 
 ```bash
 npm install

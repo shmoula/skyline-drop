@@ -1,8 +1,10 @@
 # Security policy
 
-Skyline Drop is a static, client-side game: it has no server, accounts or
-stored personal data. Cities and scores live in share links and in your
-browser's local storage.
+Skyline Drop is a static, client-side game: it has no server and no accounts.
+The only personal detail it handles is the name you type in the city editor:
+it is saved with your draft in your browser's local storage, and it is part of
+every city you share, so anyone with the link can see it. Scores are kept in
+local storage too.
 
 ## Supported versions
 

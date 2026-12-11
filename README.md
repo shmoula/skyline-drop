@@ -34,7 +34,7 @@ your own skyline and dare your friends to beat it.
 
 ## Quick start
 
-Requires Node.js 22 or later.
+Requires Node.js 22.12+, 24 or 26+.
 
 ```bash
 npm install
@@ -56,8 +56,9 @@ tested with [Vitest](https://vitest.dev/). No runtime dependencies.
 ## Deployment
 
 Pushing to `main` runs [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml):
-tests, build, and publish `dist/` to GitHub Pages. The build uses relative
-paths, so it works from any sub-path.
+tests, build, and publish `dist/` to GitHub Pages. In a fresh fork, first enable
+Pages and pick **GitHub Actions** as the source under **Settings → Pages**. The
+build uses relative paths, so it works from any sub-path.
 
 ## Contributing
 
