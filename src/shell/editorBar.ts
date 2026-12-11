@@ -43,6 +43,9 @@ const FAMILY_NAMES: Readonly<Record<string, string>> = {
   plant: 'Power plant',
   datacenter: 'Data center',
   fortress: 'Fortress',
+  kremlin: 'Kremlin',
+  spasskaya: 'Spasskaya',
+  basil: "St Basil's",
 };
 
 /** Which tool groups row 1 shows besides the mode toggle. */
