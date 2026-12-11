@@ -22,7 +22,7 @@ import { button, createEditorBar } from './shell/editorBar';
 import { createButton } from './shell/input';
 import { createLoupe } from './shell/loupe';
 import { parseRoute, shareUrl } from './shell/route';
-import { fitViewport } from './shell/viewport';
+import { fitSafe } from './shell/viewport';
 import { loadSkin } from './skin/load';
 import type { Skin } from './skin/types';
 
@@ -120,6 +120,7 @@ async function start(): Promise<void> {
 
   const screen = document.getElementById('game') as HTMLCanvasElement;
   const bar = document.getElementById('bar')!;
+  const safe = document.getElementById('safe')!;
   const out = screen.getContext('2d')!;
   const offscreen = document.createElement('canvas');
   offscreen.width = SCREEN_W;
@@ -135,7 +136,7 @@ async function start(): Promise<void> {
 
   const fit = () => {
     const barH = bar.hidden ? 0 : bar.offsetHeight;
-    const vp = fitViewport(window.innerWidth, Math.max(1, window.innerHeight - barH));
+    const vp = fitSafe(safe.getBoundingClientRect(), window.innerHeight, barH);
     const dpr = window.devicePixelRatio || 1;
     Object.assign(screen.style, { left: `${vp.x}px`, top: `${vp.y}px`, width: `${vp.width}px`, height: `${vp.height}px` });
     screen.width = Math.round(vp.width * dpr);
