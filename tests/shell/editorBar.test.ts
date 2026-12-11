@@ -25,11 +25,23 @@ describe('editor bar helpers', () => {
   it('names plain families by style number and the rest in words', () => {
     expect(familyName('plain-3')).toBe('Style 3');
     expect(familyName('datacenter')).toBe('Data center');
+    expect(familyName('kremlin')).toBe('Kremlin');
+    expect(familyName('spasskaya')).toBe('Spasskaya');
+    expect(familyName('basil')).toBe("St Basil's");
+  });
+
+  it('gives every family a capitalised name, never its raw id', () => {
+    for (const f of FAMILIES) {
+      const name = familyName(f);
+      expect(name, f).not.toBe(f);
+      expect(name[0], f).toBe(name[0]!.toUpperCase());
+    }
   });
 
   it('labels palette blocks with family and block name', () => {
     expect(blockLabel('tower.spire-base')).toBe('Tower spire base');
     expect(blockLabel('plain-2.wall')).toBe('Style 2 wall');
+    expect(blockLabel('basil.dome')).toBe("St Basil's dome");
     for (const b of BLOCKS) expect(blockLabel(b.id)).not.toMatch(/[.-]/);
   });
 });
