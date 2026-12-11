@@ -30,7 +30,8 @@ your own skyline and dare your friends to beat it.
   cleared it, and the whole city travels inside the link — no server, no account.
 - **Skins.** Swap the whole look with `?skin=<name>`; `classic` and the
   green-on-black `knit` ship in the box, and you can make your own.
-- **Works on phones.** Touch-friendly editor and the native share sheet.
+- **Works on phones.** Plays full screen in landscape (on iPhone, add it to the
+  Home Screen first), with a touch-friendly portrait editor and the native share sheet.
 
 ## Quick start
 

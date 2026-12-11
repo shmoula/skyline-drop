@@ -20,9 +20,10 @@ import { loadDraft, saveDraft } from './shell/cityStore';
 import { advanceClock, frameElapsed, STEP_MS } from './shell/clock';
 import { button, createEditorBar } from './shell/editorBar';
 import { createButton } from './shell/input';
+import { dismissTip, tipDismissed } from './shell/iosTip';
 import { createLoupe } from './shell/loupe';
 import { enterLandscape, landscapeHost, leaveLandscape } from './shell/landscape';
-import { readPlatform, shouldPromptRotate } from './shell/mobile';
+import { readPlatform, shouldPromptRotate, shouldShowIosTip } from './shell/mobile';
 import { parseRoute, shareUrl } from './shell/route';
 import { edgeStrips, fitSafe, type Strip } from './shell/viewport';
 import { loadSkin } from './skin/load';
@@ -210,11 +211,20 @@ async function start(): Promise<void> {
     const buildBtn = button('Build a city', () => {
       location.hash = '#edit';
     });
+    // iPhone Safari can't go fullscreen: on the title screen, suggest adding the game to the home screen.
+    const tip = document.getElementById('tip')!;
+    let tipClosed = tipDismissed(storage);
+    tip.querySelector('button')!.addEventListener('click', () => {
+      tipClosed = true;
+      dismissTip(storage);
+      tip.hidden = true;
+    });
     let onTitle: boolean | null = null;
     onTitleChange = (t) => {
       if (t === onTitle) return;
       onTitle = t;
       setBar(t ? [buildBtn] : null);
+      tip.hidden = !(t && shouldShowIosTip(platform, tipClosed));
     };
     startGame(
       newGame({
