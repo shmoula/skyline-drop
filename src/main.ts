@@ -21,6 +21,7 @@ import { advanceClock, frameElapsed, STEP_MS } from './shell/clock';
 import { button, createEditorBar } from './shell/editorBar';
 import { createButton } from './shell/input';
 import { createLoupe } from './shell/loupe';
+import { enterLandscape, landscapeHost, leaveLandscape } from './shell/landscape';
 import { readPlatform, shouldPromptRotate } from './shell/mobile';
 import { parseRoute, shareUrl } from './shell/route';
 import { edgeStrips, fitSafe, type Strip } from './shell/viewport';
@@ -190,6 +191,11 @@ async function start(): Promise<void> {
     onGameOver = opts.onGameOver ?? (() => {});
     gameButton ??= createButton(window, screen);
   };
+  // The tap that leaves the title screen also asks for fullscreen landscape (Android). It is a listener of
+  // its own, so the game's button still sees the tap and the run starts.
+  screen.addEventListener('pointerdown', () => {
+    if (state?.phase === 'title') void enterLandscape(landscapeHost(document), platform);
+  });
   const stopGame = () => {
     gameButton?.dispose();
     gameButton = null;
@@ -300,6 +306,7 @@ async function start(): Promise<void> {
       // Leaving while clearing or landing: the clear is already earned, so record it before the game is dropped.
       if (state?.clearedRow != null) update(recordClear(editor!, state.score));
       stopGame();
+      leaveLandscape(landscapeHost(document));
       setBar(editorBar.elements);
       refreshBar();
     };
