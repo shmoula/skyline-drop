@@ -21,12 +21,17 @@ project a harassment-free experience for all.
 
 ## Enforcement
 
-Report unacceptable behaviour to the maintainer through
-[GitHub's report feature](https://docs.github.com/en/communities/maintaining-your-safety-on-github/reporting-abuse-or-spam)
-or by contacting [@shmoula](https://github.com/shmoula) privately. Reports will
-be reviewed promptly and kept confidential. The maintainer may remove, edit or
-reject comments, commits, code, issues and other contributions that break this
-code, and may ban contributors who do so repeatedly.
+Report unacceptable behaviour privately to the maintainer by email at
+<skyline-drop.contusion723@slmail.me>. Reports will be reviewed promptly and
+kept confidential.
+
+You can also use
+[GitHub's report feature](https://docs.github.com/en/communities/maintaining-your-safety-on-github/reporting-abuse-or-spam);
+those reports go to GitHub's staff rather than to the maintainer.
+
+The maintainer may remove, edit or reject comments, commits, code, issues and
+other contributions that break this code, and may ban contributors who do so
+repeatedly.
 
 ## Attribution
 
