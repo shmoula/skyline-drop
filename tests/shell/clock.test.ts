@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { advanceClock } from '../../src/shell/clock';
+import { advanceClock, frameElapsed } from '../../src/shell/clock';
 
 describe('advanceClock', () => {
   it('runs whole fixed steps and carries the remainder', () => {
@@ -20,5 +20,19 @@ describe('advanceClock after a long pause', () => {
 
   it('ignores negative elapsed time', () => {
     expect(advanceClock(0, -50)).toEqual({ steps: 0, accMs: 0 });
+  });
+});
+
+describe('frameElapsed', () => {
+  it('is zero on the first frame', () => {
+    expect(frameElapsed(null, 100, false)).toBe(0);
+  });
+
+  it('is the time since the last frame while running', () => {
+    expect(frameElapsed(100, 116, false)).toBe(16);
+  });
+
+  it('is zero while paused, so resuming never counts the paused time', () => {
+    expect(frameElapsed(100, 5000, true)).toBe(0);
   });
 });

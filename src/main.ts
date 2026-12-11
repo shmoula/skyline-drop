@@ -17,10 +17,11 @@ import { CURRENT_RULES, getRules } from './game/rules';
 import { createRenderer } from './render/renderer';
 import { BEST_KEY, cityBestKey, readBest, writeBest } from './shell/bestScore';
 import { loadDraft, saveDraft } from './shell/cityStore';
-import { advanceClock, STEP_MS } from './shell/clock';
+import { advanceClock, frameElapsed, STEP_MS } from './shell/clock';
 import { button, createEditorBar } from './shell/editorBar';
 import { createButton } from './shell/input';
 import { createLoupe } from './shell/loupe';
+import { readPlatform, shouldPromptRotate } from './shell/mobile';
 import { parseRoute, shareUrl } from './shell/route';
 import { edgeStrips, fitSafe, type Strip } from './shell/viewport';
 import { loadSkin } from './skin/load';
@@ -121,6 +122,8 @@ async function start(): Promise<void> {
   const screen = document.getElementById('game') as HTMLCanvasElement;
   const bar = document.getElementById('bar')!;
   const safe = document.getElementById('safe')!;
+  const rotate = document.getElementById('rotate')!;
+  const platform = readPlatform(window);
   const backdrop = document.getElementById('backdrop') as HTMLCanvasElement;
   const backdropCtx = backdrop.getContext('2d')!;
   // The spare space around the picture, refilled from the picture's edges every play frame.
@@ -409,7 +412,10 @@ async function start(): Promise<void> {
   });
 
   const frame = (now: number) => {
-    const elapsed = last === null ? 0 : now - last;
+    // A phone held upright during play freezes the game behind the turn-your-phone prompt.
+    const paused = shouldPromptRotate(platform, state !== null, window.innerWidth, window.innerHeight);
+    rotate.hidden = !paused;
+    const elapsed = frameElapsed(last, now, paused);
     last = now;
     const clock = advanceClock(acc, elapsed);
     acc = clock.accMs;
@@ -419,6 +425,10 @@ async function start(): Promise<void> {
       pressed = false;
       renderer.drawEditor(editor!, check);
     } else {
+      if (paused) {
+        gameButton?.consume(); // a tap on the prompt is not a bomb
+        pressed = false;
+      }
       pressed = (gameButton?.consume() ?? false) || pressed; // keep a press until a step can use it
       let s = current;
       for (let i = 0; i < clock.steps; i++) {
