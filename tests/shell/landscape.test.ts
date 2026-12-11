@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { enterLandscape, leaveLandscape, type LandscapeHost } from '../../src/shell/landscape';
+import { armLandscapeTap, enterLandscape, leaveLandscape, type LandscapeHost } from '../../src/shell/landscape';
 import type { Platform } from '../../src/shell/mobile';
 
 const android: Platform = { touch: true, ios: false, standalone: false, fullscreenEnabled: true };
@@ -91,5 +91,46 @@ describe('leaveLandscape', () => {
     const { host, calls } = fakeHost({ inFullscreen: true, fail: ['unlock', 'exitFullscreen'] });
     expect(() => leaveLandscape(host)).not.toThrow();
     expect(calls).toEqual(['unlock', 'exitFullscreen']);
+  });
+});
+
+describe('armLandscapeTap', () => {
+  // A touch only lets a page go fullscreen when the finger lifts, so the request waits for pointerup.
+  function setup(armed: boolean) {
+    const surface = new EventTarget();
+    let fired = 0;
+    armLandscapeTap(surface, () => armed, () => fired++);
+    return { surface, fired: () => fired };
+  }
+
+  it('fires on the lift of a tap that started while a run could start', () => {
+    const t = setup(true);
+    t.surface.dispatchEvent(new Event('pointerdown'));
+    expect(t.fired()).toBe(0);
+    t.surface.dispatchEvent(new Event('pointerup'));
+    expect(t.fired()).toBe(1);
+  });
+
+  it('fires once per tap', () => {
+    const t = setup(true);
+    t.surface.dispatchEvent(new Event('pointerdown'));
+    t.surface.dispatchEvent(new Event('pointerup'));
+    t.surface.dispatchEvent(new Event('pointerup'));
+    expect(t.fired()).toBe(1);
+  });
+
+  it('does not fire for taps during a run', () => {
+    const t = setup(false);
+    t.surface.dispatchEvent(new Event('pointerdown'));
+    t.surface.dispatchEvent(new Event('pointerup'));
+    expect(t.fired()).toBe(0);
+  });
+
+  it('does not fire when the tap is cancelled', () => {
+    const t = setup(true);
+    t.surface.dispatchEvent(new Event('pointerdown'));
+    t.surface.dispatchEvent(new Event('pointercancel'));
+    t.surface.dispatchEvent(new Event('pointerup'));
+    expect(t.fired()).toBe(0);
   });
 });

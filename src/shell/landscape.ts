@@ -52,3 +52,22 @@ export function leaveLandscape(host: LandscapeHost): void {
   }
   if (host.fullscreenElement !== null) host.exitFullscreen?.().catch(() => {});
 }
+
+/**
+ * Call `go` when a tap that began while `armed()` lifts. A touch only lets a page go fullscreen on the lift
+ * (pointerup), not on the press, so the request can't ride on the game button's pointerdown.
+ */
+export function armLandscapeTap(surface: EventTarget, armed: () => boolean, go: () => void): void {
+  let pending = false;
+  surface.addEventListener('pointerdown', () => {
+    pending = armed();
+  });
+  surface.addEventListener('pointercancel', () => {
+    pending = false;
+  });
+  surface.addEventListener('pointerup', () => {
+    if (!pending) return;
+    pending = false;
+    go();
+  });
+}

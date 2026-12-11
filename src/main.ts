@@ -22,8 +22,8 @@ import { button, createEditorBar } from './shell/editorBar';
 import { createButton } from './shell/input';
 import { dismissTip, tipDismissed } from './shell/iosTip';
 import { createLoupe } from './shell/loupe';
-import { enterLandscape, landscapeHost, leaveLandscape } from './shell/landscape';
-import { readPlatform, shouldPromptRotate, shouldShowIosTip } from './shell/mobile';
+import { armLandscapeTap, enterLandscape, landscapeHost, leaveLandscape } from './shell/landscape';
+import { readPlatform, shouldPromptRotate, shouldShowIosTip, tapStartsRun } from './shell/mobile';
 import { parseRoute, shareUrl } from './shell/route';
 import { edgeStrips, fitSafe, type Strip } from './shell/viewport';
 import { loadSkin } from './skin/load';
@@ -152,7 +152,8 @@ async function start(): Promise<void> {
     screen.height = Math.round(vp.height * dpr);
     backdrop.width = Math.round(window.innerWidth * dpr);
     backdrop.height = Math.round(window.innerHeight * dpr);
-    strips = edgeStrips(vp, window.innerWidth, window.innerHeight).map((s) => ({
+    // Phones only: desktop keeps its black letterbox.
+    strips = (platform.touch ? edgeStrips(vp, window.innerWidth, window.innerHeight) : []).map((s) => ({
       ...s,
       dx: s.dx * dpr,
       dy: s.dy * dpr,
@@ -192,11 +193,13 @@ async function start(): Promise<void> {
     onGameOver = opts.onGameOver ?? (() => {});
     gameButton ??= createButton(window, screen);
   };
-  // The tap that leaves the title screen also asks for fullscreen landscape (Android). It is a listener of
-  // its own, so the game's button still sees the tap and the run starts.
-  screen.addEventListener('pointerdown', () => {
-    if (state?.phase === 'title') void enterLandscape(landscapeHost(document), platform);
-  });
+  // A tap that starts a run also asks for fullscreen landscape (Android), on the finger's lift. It is a
+  // listener of its own, so the game's button still sees the press and the run starts.
+  armLandscapeTap(
+    screen,
+    () => state !== null && tapStartsRun(state.phase),
+    () => void enterLandscape(landscapeHost(document), platform),
+  );
   const stopGame = () => {
     gameButton?.dispose();
     gameButton = null;

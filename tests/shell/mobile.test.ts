@@ -4,6 +4,7 @@ import {
   isIos,
   shouldPromptRotate,
   shouldShowIosTip,
+  tapStartsRun,
   type Platform,
 } from '../../src/shell/mobile';
 
@@ -83,5 +84,17 @@ describe('isIos', () => {
 
   it('does not mistake Android for iOS', () => {
     expect(isIos('Mozilla/5.0 (Linux; Android 15; Pixel 9)', 5)).toBe(false);
+  });
+});
+
+describe('tapStartsRun', () => {
+  it('is true on the title and game-over screens, where a tap starts a run', () => {
+    expect(tapStartsRun('title')).toBe(true);
+    expect(tapStartsRun('gameOver')).toBe(true);
+  });
+
+  it('is false during a run', () => {
+    expect(tapStartsRun('playing')).toBe(false);
+    expect(tapStartsRun('crashed')).toBe(false);
   });
 });

@@ -1,3 +1,5 @@
+import type { Phase } from '../game/game';
+
 /** What the game needs to know about the device to decide how to fill a phone screen. */
 export interface Platform {
   /** A finger is the main pointer: phones and tablets. Everything mobile-only is gated on this. */
@@ -39,4 +41,9 @@ export function fullscreenAction(p: Platform, inFullscreen: boolean): 'enter' | 
 /** iPhone Safari can't go fullscreen, so suggest adding the game to the home screen. */
 export function shouldShowIosTip(p: Platform, dismissed: boolean): boolean {
   return p.touch && p.ios && !p.standalone && !dismissed;
+}
+
+/** The screens where a tap starts a run: the moment to ask for fullscreen landscape again. */
+export function tapStartsRun(phase: Phase): boolean {
+  return phase === 'title' || phase === 'gameOver';
 }
