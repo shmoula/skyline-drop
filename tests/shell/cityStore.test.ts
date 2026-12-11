@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { drawColumn, newEditor, recordClear, setBrush, setFamily, setMode, setName, setStamp } from '../../src/editor/editor';
 import { autoFill, blockIndex } from '../../src/game/blocks';
-import { loadDraft, readCityBest, saveDraft, writeCityBest } from '../../src/shell/cityStore';
+import { loadDraft, saveDraft } from '../../src/shell/cityStore';
 
 const memory = () => {
   const m = new Map<string, string>();
@@ -131,22 +131,5 @@ describe('draft storage', () => {
     expect(() => saveDraft(throwing, newEditor())).not.toThrow();
     expect(() => saveDraft(null, newEditor())).not.toThrow();
     expect(loadDraft(throwing)).toBeNull();
-  });
-});
-
-describe('per-city best', () => {
-  it('round-trips and defaults to 0', () => {
-    const s = memory();
-    expect(readCityBest(s, 'k')).toBe(0);
-    writeCityBest(s, 'k', 42);
-    expect(readCityBest(s, 'k')).toBe(42);
-    expect(readCityBest(s, 'other')).toBe(0);
-  });
-
-  it('swallows storage errors', () => {
-    expect(readCityBest(throwing, 'k')).toBe(0);
-    expect(readCityBest(null, 'k')).toBe(0);
-    expect(() => writeCityBest(throwing, 'k', 1)).not.toThrow();
-    expect(() => writeCityBest(null, 'k', 1)).not.toThrow();
   });
 });

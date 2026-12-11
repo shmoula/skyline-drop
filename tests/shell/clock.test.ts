@@ -13,7 +13,7 @@ describe('advanceClock', () => {
   });
 });
 
-describe('advanceClock after a long pause (Review Focus 3)', () => {
+describe('advanceClock after a long pause', () => {
   it('clamps elapsed time to 250 ms', () => {
     expect(advanceClock(0, 600_000).steps).toBe(15);
   });

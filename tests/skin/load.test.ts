@@ -5,9 +5,9 @@ import { goodImages, MANIFEST } from './fixtures';
 
 type FakeImage = { width: number; height: number; url: string };
 
-/** Fake loaders over the fixture files; `fail` lists files whose load rejects. */
-function fakes(fail: string[] = []) {
-  const images = goodImages();
+/** Fake loaders over the fixture files plus `extra`; `fail` lists files whose load rejects. */
+function fakes(fail: string[] = [], extra: Record<string, { width: number; height: number }> = {}) {
+  const images = { ...goodImages(), ...extra };
   const loadImage = async (url: string): Promise<FakeImage> => {
     const file = url.split('/').pop()!;
     const img = images[file];
@@ -38,27 +38,17 @@ describe('loadSkin', () => {
     skin.blocks.forEach((b) => expect(b).toBeDefined());
   });
 
-  it('treats a missing optional background as none', async () => {
+  it('treats missing optional background, flames and rubble as none', async () => {
     const { loadImage, fetchJson } = fakes();
     const skin = await loadSkin('./skins/test/', loadImage, fetchJson);
     expect(skin.background).toBeNull();
-  });
-
-  it('treats missing flames and rubble as none', async () => {
-    const { loadImage, fetchJson } = fakes();
-    const skin = await loadSkin('./skins/test/', loadImage, fetchJson);
     expect(skin.flames).toBeNull();
     expect(skin.rubble).toBeNull();
   });
 
   it('loads flames and rubble when present', async () => {
-    const images: Record<string, { width: number; height: number } | undefined> = { ...goodImages(), 'flames.png': { width: 32, height: 8 }, 'rubble.png': { width: 16, height: 8 } };
-    const loadImage = async (url: string): Promise<FakeImage> => {
-      const img = images[url.split('/').pop()!];
-      if (!img) throw new Error(`404 ${url}`);
-      return { ...img, url };
-    };
-    const skin = await loadSkin('./skins/test/', loadImage, async () => MANIFEST);
+    const { loadImage, fetchJson } = fakes([], { 'flames.png': { width: 32, height: 8 }, 'rubble.png': { width: 16, height: 8 } });
+    const skin = await loadSkin('./skins/test/', loadImage, fetchJson);
     expect(skin.flames?.url).toBe('./skins/test/flames.png');
     expect(skin.rubble?.url).toBe('./skins/test/rubble.png');
   });

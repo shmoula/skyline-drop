@@ -10,6 +10,11 @@ export interface City {
   blocks: number[][];
 }
 
+/** A city with nothing built. */
+export function emptyCity(): City {
+  return { heights: Array<number>(COLS).fill(0), blocks: Array.from({ length: COLS }, () => []) };
+}
+
 export interface CityOptions {
   rngState: number;
   buildingTypes: number;

@@ -51,7 +51,7 @@ describe('best score', () => {
   });
 });
 
-describe('game over screen (Review Focus 1)', () => {
+describe('game over screen', () => {
   it('is not skipped by a button held through the crash', () => {
     // The building is in column 1 so the held button's bombs (column 0) can't knock it down first.
     let s = startedGame({ city: cityWith({ 1: 22 }), plane: { x: -16, row: 2 }, score: 25, best: 10 });

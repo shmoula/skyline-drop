@@ -12,8 +12,9 @@ export const parseHex = (hex: string): [number, number, number] => [
   parseInt(hex.slice(5, 7), 16),
 ];
 
-const hex = (r: number, g: number, b: number) =>
-  `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`.toUpperCase();
+/** Upper-case `#RRGGBB` of the pixel whose red byte is at `i` in RGBA `data`. */
+export const hexAt = (data: Uint8Array, i: number): string =>
+  `#${[data[i]!, data[i + 1]!, data[i + 2]!].map((v) => v.toString(16).padStart(2, '0')).join('')}`.toUpperCase();
 
 /**
  * Art QA for one image: every pixel must be fully transparent or fully opaque
@@ -31,7 +32,7 @@ export function checkSkinPixels(png: RgbaImage, file: string, palette: string[])
       softAlpha.add(a);
       continue;
     }
-    const c = hex(png.data[i]!, png.data[i + 1]!, png.data[i + 2]!);
+    const c = hexAt(png.data, i);
     if (!allowed.has(c)) offPalette.add(c);
   }
   const errors: string[] = [];

@@ -10,7 +10,6 @@ export interface Tuning {
   landingPauseMs: number;
   crashMs: number;
   gameOverLockMs: number;
-  budgetMargin: number;
 }
 
 export const DEFAULT_TUNING: Tuning = {
@@ -24,7 +23,6 @@ export const DEFAULT_TUNING: Tuning = {
   landingPauseMs: 1500,
   crashMs: 1000,
   gameOverLockMs: 500,
-  budgetMargin: 0.7,
 };
 
 /** Plane speed for a level, in px/s. */

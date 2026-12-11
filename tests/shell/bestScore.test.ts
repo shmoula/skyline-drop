@@ -1,43 +1,43 @@
 import { describe, expect, it } from 'vitest';
-import { readBest, writeBest } from '../../src/shell/bestScore';
+import { BEST_KEY, cityBestKey, readBest, writeBest } from '../../src/shell/bestScore';
 
+const memory = () => {
+  const m = new Map<string, string>();
+  return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
+};
 const holding = (value: string | null) => ({ getItem: () => value });
+const throwing = {
+  getItem: (): string | null => {
+    throw new Error('SecurityError');
+  },
+  setItem: (): void => {
+    throw new Error('QuotaExceeded');
+  },
+};
 
-describe('best score storage (Review Focus 5)', () => {
-  it('reads a stored best', () => {
-    expect(readBest(holding('42'))).toBe(42);
+describe('best score storage', () => {
+  it('round-trips a best under its key, keeping keys apart', () => {
+    const s = memory();
+    writeBest(s, BEST_KEY, 7);
+    writeBest(s, cityBestKey('2Babc'), 42);
+    expect(readBest(s, BEST_KEY)).toBe(7);
+    expect(readBest(s, cityBestKey('2Babc'))).toBe(42);
+    expect(readBest(s, cityBestKey('other'))).toBe(0);
   });
 
-  it('falls back to 0 for missing, garbage or negative values', () => {
-    expect(readBest(null)).toBe(0);
-    expect(readBest(holding(null))).toBe(0);
-    expect(readBest(holding('abc'))).toBe(0);
-    expect(readBest(holding('-5'))).toBe(0);
+  it('keeps the storage keys of earlier versions', () => {
+    expect(BEST_KEY).toBe('skylinedrop.best');
+    expect(cityBestKey('1Bxy')).toBe('skylinedrop.city.1Bxy');
   });
 
-  it('falls back to 0 when storage throws', () => {
-    const throwing = {
-      getItem: () => {
-        throw new Error('SecurityError');
-      },
-    };
-    expect(readBest(throwing)).toBe(0);
+  it('reads 0 for missing, garbage, negative or fractional values', () => {
+    expect(readBest(null, BEST_KEY)).toBe(0);
+    for (const v of [null, 'abc', '-5', '2.5']) expect(readBest(holding(v), BEST_KEY), String(v)).toBe(0);
   });
 
-  it('swallows write failures', () => {
-    const full = {
-      setItem: () => {
-        throw new Error('QuotaExceeded');
-      },
-    };
-    expect(() => writeBest(full, 7)).not.toThrow();
-    expect(() => writeBest(null, 7)).not.toThrow();
-  });
-
-  it('round-trips a written best', () => {
-    const store = new Map<string, string>();
-    const fake = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) };
-    writeBest(fake, 7);
-    expect(readBest(fake)).toBe(7);
+  it('swallows storage errors', () => {
+    expect(readBest(throwing, BEST_KEY)).toBe(0);
+    expect(() => writeBest(throwing, BEST_KEY, 7)).not.toThrow();
+    expect(() => writeBest(null, BEST_KEY, 7)).not.toThrow();
   });
 });

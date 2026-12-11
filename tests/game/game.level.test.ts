@@ -51,7 +51,7 @@ describe('next level speed', () => {
 });
 
 /** A simple player: drop a bomb whenever one is free and the plane is over a building. */
-export function botPlay(s: GameState, maxMs = 120_000): GameState {
+function botPlay(s: GameState, maxMs = 120_000): GameState {
   for (let t = 0; t < maxMs && s.phase === 'playing'; t += 1000 / 60) {
     const col = Math.floor((s.plane.x + s.planeWidth / 2) / 16);
     const press = !s.bomb && (s.city.heights[col] ?? 0) > 0;
@@ -74,7 +74,7 @@ function levelState(level: number, seed: number): GameState {
 
 const floors = (s: GameState) => s.city.heights.reduce((a, b) => a + b, 0);
 
-describe('generated levels (review finding: flat late levels)', () => {
+describe('generated levels', () => {
   it('are cleared by a simple bot on every level 1–20', () => {
     for (let seed = 1; seed <= 3; seed++) {
       let s = levelState(1, seed);

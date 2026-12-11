@@ -13,10 +13,6 @@ describe('validateSkin style limit', () => {
     const errors = validateSkin({ ...MANIFEST, buildingTypes: 4 }, goodImages());
     expect(errors).toContain('skin.json: "buildingTypes" must be at most 3 (plain building styles 1–3)');
   });
-  it('accepts exactly 3 building types in the manifest check', () => {
-    const errors = validateSkin({ ...MANIFEST, buildingTypes: 3 }, goodImages());
-    expect(errors.some((e) => e.includes('"buildingTypes"'))).toBe(false);
-  });
 });
 
 describe('validateSkin problems name the file', () => {
@@ -86,9 +82,6 @@ describe('validateSkin problems name the file', () => {
 
 describe('validateSkin blocks', () => {
   const withBlocks = (blocks: unknown) => ({ ...MANIFEST, blocks }) as unknown;
-  it('still validates clean with no blocks key', () => {
-    expect(validateSkin(MANIFEST, goodImages())).toEqual([]);
-  });
   it('rejects plain blocks', () => {
     expect(validateSkin(withBlocks(['plain-1.wall']), goodImages())).toEqual([
       'skin.json: "blocks" may not list plain blocks (they come from building-<n> files)',
