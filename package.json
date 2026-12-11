@@ -1,7 +1,36 @@
 {
   "name": "skyline-drop",
   "version": "1.0.0",
-  "description": "",
+  "description": "A one-button pixel-art city bomber for desktop and phone browsers, with a city editor, shareable levels and swappable skins.",
+  "keywords": [
+    "game",
+    "browser-game",
+    "html5-game",
+    "canvas",
+    "pixel-art",
+    "retro",
+    "arcade",
+    "one-button",
+    "city-bomber",
+    "level-editor",
+    "typescript",
+    "vite"
+  ],
+  "homepage": "https://shmoula.github.io/skyline-drop/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shmoula/skyline-drop.git"
+  },
+  "bugs": {
+    "url": "https://github.com/shmoula/skyline-drop/issues"
+  },
+  "author": "Vaclav Balak",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "directories": {
     "doc": "docs"
   },
@@ -14,8 +43,6 @@
     "skin:qa": "tsx scripts/skin-qa.ts",
     "skin:sheet": "tsx scripts/skin-sheet.ts"
   },
-  "license": "MIT",
-  "type": "module",
   "devDependencies": {
     "@types/node": "^26.6.6",
     "@types/pngjs": "^6.0.5",
@@ -24,6 +51,5 @@
     "typescript": "^7.0.2",
     "vite": "^8.3.8",
     "vitest": "^5.1.1"
-  },
-  "private": true
+  }
 }
