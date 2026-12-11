@@ -6,7 +6,7 @@ describe('frozen rule sets', () => {
     expect(getRules(1)).toEqual({
       tuning: { planeSpeedPxPerS: 60, planeSpeedGrowth: 1.05, planeSpeedMaxPxPerS: 100, bombFallPxPerS: 120,
         floorsPerBomb: 3, clearBonusPerLevel: 50, landingDropMs: 250, landingPauseMs: 1500, crashMs: 1000,
-        gameOverLockMs: 500, budgetMargin: 0.7 },
+        gameOverLockMs: 500 },
       planeWidth: 24, bonusPerRow: 20, level: 1,
     });
   });

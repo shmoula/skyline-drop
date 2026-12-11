@@ -36,7 +36,6 @@ export const RULES: Readonly<Record<number, RuleSet>> = deepFreeze({
       landingPauseMs: 1500,
       crashMs: 1000,
       gameOverLockMs: 500,
-      budgetMargin: 0.7,
     },
     planeWidth: 24,
     bonusPerRow: 20,

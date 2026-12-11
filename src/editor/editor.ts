@@ -1,7 +1,7 @@
 import { autoFill, BLOCKS, FAMILIES, wallOf } from '../game/blocks';
 import { stampById } from '../game/stamps';
 import { foldName, type SharedCity } from '../city/code';
-import type { City } from '../game/city';
+import { emptyCity, type City } from '../game/city';
 import { COLS, GROUND_ROW, MAX_FLOORS } from '../game/grid';
 
 export type EditorMode = 'draw' | 'paint' | 'stamp';
@@ -24,7 +24,7 @@ const DEFAULT_FAMILY = 'plain-1';
 
 export function newEditor(): EditorState {
   return {
-    city: { heights: new Array<number>(COLS).fill(0), blocks: Array.from({ length: COLS }, () => []) },
+    city: emptyCity(),
     mode: 'draw',
     family: DEFAULT_FAMILY,
     brush: wallOf(DEFAULT_FAMILY),
@@ -176,7 +176,7 @@ export function setName(e: EditorState, raw: string): EditorState {
 
 /** Empty the city, keeping the tools and the name. */
 export function clearAll(e: EditorState): EditorState {
-  return { ...e, city: newEditor().city, clearedScore: null };
+  return { ...e, city: emptyCity(), clearedScore: null };
 }
 
 export function recordClear(e: EditorState, score: number): EditorState {

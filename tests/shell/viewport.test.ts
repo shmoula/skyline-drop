@@ -11,7 +11,7 @@ describe('fitViewport', () => {
   });
 });
 
-describe('fitViewport on small and portrait screens (Review Focus 2)', () => {
+describe('fitViewport on small and portrait screens', () => {
   it('fills the width of a portrait phone with a fractional scale', () => {
     const v = fitViewport(375, 812);
     expect(v.scale).toBeCloseTo(1.171875, 6);

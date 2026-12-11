@@ -14,7 +14,7 @@ export function cityWith(heights: Record<number, number>): City {
 
 /**
  * A run that has just started (phase 'playing'). By default the city is a single
- * 1-floor building in column 19 so the level isn't already "cleared" (ledger ruling).
+ * 1-floor building in column 19 so the level isn't already "cleared".
  */
 export function startedGame(
   over: Partial<Pick<GameState, 'city' | 'plane' | 'level' | 'score' | 'best'>> = {},

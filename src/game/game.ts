@@ -1,5 +1,5 @@
 import { CELL_H, CELL_W, COLS, GROUND_ROW, PLANE_START_ROW, SCREEN_W } from './grid';
-import { generateCity, type City } from './city';
+import { emptyCity, generateCity, type City } from './city';
 import { DEFAULT_TUNING, planeSpeed, type Tuning } from './tuning';
 import type { RuleSet } from './rules';
 
@@ -107,11 +107,7 @@ export function newCityGame(opts: NewCityGameOptions): GameState {
 
 /** Can the bot (with the usual human slack) clear `city` under `rules`? */
 export function isClearable(city: City, rules: RuleSet): boolean {
-  const base = newCityGame({ city, rules, best: 0, challenge: null });
-  return (
-    botClears(base, rules.level, city, PLANE_START_ROW + BOT_SLACK_ROWS) &&
-    botClears(base, rules.level, city, PLANE_START_ROW)
-  );
+  return clearableWithSlack(newCityGame({ city, rules, best: 0, challenge: null }), rules.level, city);
 }
 
 /** Advance the game by `dtMs`. Pure: never mutates `s`. */
@@ -314,10 +310,13 @@ function newCity(s: GameState, level: number): { city: City; rngState: number } 
   return generateCity(level, {
     rngState: s.rngState,
     buildingTypes: s.buildingTypes,
-    // Must pass from the real start row and with BOT_SLACK_ROWS fewer passes, so there is room for mistakes.
-    isClearable: (city) =>
-      botClears(s, level, city, PLANE_START_ROW + BOT_SLACK_ROWS) && botClears(s, level, city, PLANE_START_ROW),
+    isClearable: (city) => clearableWithSlack(s, level, city),
   });
+}
+
+/** The bot clears `city` from the real start row and with BOT_SLACK_ROWS fewer passes, so a human has room for mistakes. */
+function clearableWithSlack(base: GameState, level: number, city: City): boolean {
+  return botClears(base, level, city, PLANE_START_ROW + BOT_SLACK_ROWS) && botClears(base, level, city, PLANE_START_ROW);
 }
 
 /**
@@ -344,8 +343,4 @@ function botClears(base: GameState, level: number, city: City, startRow: number)
 
 function noDamage(): Damage[] {
   return Array<Damage>(COLS).fill(0);
-}
-
-function emptyCity(): City {
-  return { heights: Array<number>(COLS).fill(0), blocks: Array.from({ length: COLS }, () => []) };
 }

@@ -63,8 +63,8 @@ describe('single-city play', () => {
     expect(s.phase).toBe('crashed');
     s = runUntil(s, (g) => g.phase === 'gameOver');
     expect(s.phase).toBe('gameOver');
+    expect(s.score).toBe(0);
     expect(s.newBest).toBe(false);
-    expect(s.score).toBeLessThan(50);
     expect(s.clearedRow).toBeNull();
   });
 

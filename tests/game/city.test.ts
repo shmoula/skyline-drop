@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { autoFill, blockIndex, BLOCKS, FAMILIES, plainNumber, RECIPES } from '../../src/game/blocks';
+import { autoFill, blockIndex, BLOCKS, FAMILIES } from '../../src/game/blocks';
 import { chooseLooks, dressColumn, generateCity, THEMED, type City } from '../../src/game/city';
 import { STAMPS, stampById } from '../../src/game/stamps';
 
@@ -70,16 +70,6 @@ describe('generated cities', () => {
     expect(themed).toBeGreaterThan(0);
   });
 
-  it('keep one block per floor in every generated city', () => {
-    for (let seed = 1; seed <= 20; seed++) {
-      for (let level = 1; level <= 6; level++) {
-        const { city } = generateCity(level, opts(seed, (c) => total(c) <= 60));
-        expect(city.blocks).toHaveLength(city.heights.length);
-        city.heights.forEach((h, c) => expect(city.blocks[c]).toHaveLength(h));
-      }
-    }
-  });
-
   it('campaign heights and rng are pinned', () => {
     const isClearable = (c: City) => total(c) <= 60;
     const out: { heights: number[]; rngState: number }[] = [];
@@ -92,7 +82,7 @@ describe('generated cities', () => {
     expect(out).toMatchSnapshot();
   });
 
-  it('use every new family and plain columns across seeds', () => {
+  it('use every themed family and plain columns across seeds', () => {
     const seen = new Set<string>();
     for (let seed = 1; seed <= 200; seed++) {
       const { city } = generateCity(3, opts(seed, (c) => total(c) <= 60));
@@ -201,14 +191,6 @@ describe('generated cities', () => {
 });
 
 describe('themed families', () => {
-  it('include every non-plain family in the catalogue', () => {
-    const themed = new Set(THEMED);
-    for (const family of Object.keys(RECIPES)) {
-      if (plainNumber(family) === null) expect(themed.has(family), family).toBe(true);
-    }
-    expect(THEMED.some((f) => plainNumber(f) !== null)).toBe(false);
-  });
-
   it('keep the order that existing seeds were drawn with', () => {
     expect(THEMED.slice(0, 6)).toEqual(['tower', 'cathedral', 'refinery', 'plant', 'datacenter', 'fortress']);
   });

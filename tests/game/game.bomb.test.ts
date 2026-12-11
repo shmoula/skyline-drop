@@ -27,19 +27,14 @@ describe('bombed columns', () => {
     expect(s.city.blocks[5]).toEqual([0, 0]);
   });
 
-  it('are emptied when fully destroyed: a 2-floor column hit once has no blocks', () => {
+});
+
+describe('bomb scoring', () => {
+  it('removes a short building entirely, emptying its blocks, and scores only what was there', () => {
     let s = startedGame({ city: cityWith({ 5: 2, 19: 1 }), plane: { x: over(5), row: 2 } });
     s = runUntil(step(s, { pressed: true }, 0), (g) => g.bomb === null);
     expect(s.city.heights[5]).toBe(0);
     expect(s.city.blocks[5]).toEqual([]);
-  });
-});
-
-describe('bomb scoring', () => {
-  it('removes a short building entirely and scores only what was there', () => {
-    let s = startedGame({ city: cityWith({ 5: 2, 19: 1 }), plane: { x: over(5), row: 2 } });
-    s = runUntil(step(s, { pressed: true }, 0), (g) => g.bomb === null);
-    expect(s.city.heights[5]).toBe(0);
     expect(s.score).toBe(2);
   });
 
@@ -74,7 +69,7 @@ describe('one bomb at a time', () => {
   });
 });
 
-describe('plane partly off-screen (Review Focus 4)', () => {
+describe('plane partly off-screen', () => {
   it('ignores a press while the plane centre is left of the screen', () => {
     const s = step(startedGame({ plane: { x: -16, row: 2 } }), { pressed: true }, 0);
     expect(s.bomb).toBeNull();

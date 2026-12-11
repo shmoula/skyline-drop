@@ -4,7 +4,6 @@ import { plainFamily } from '../game/blocks';
 import { CURRENT_RULES } from '../game/rules';
 
 export const DRAFT_KEY = 'skylinedrop.draft';
-const CITY_BEST_PREFIX = 'skylinedrop.city.';
 
 /** Persist the editor draft; failures (private mode, quota) are ignored. */
 export function saveDraft(storage: Pick<Storage, 'setItem'> | null, e: EditorState): void {
@@ -40,23 +39,5 @@ export function loadDraft(storage: Pick<Storage, 'getItem'> | null): EditorState
     return e;
   } catch {
     return null;
-  }
-}
-
-/** Best score for one city; 0 when storage is missing, blocked or holds garbage. */
-export function readCityBest(storage: Pick<Storage, 'getItem'> | null, key: string): number {
-  try {
-    const n = Number(storage?.getItem(CITY_BEST_PREFIX + key));
-    return Number.isInteger(n) && n > 0 ? n : 0;
-  } catch {
-    return 0;
-  }
-}
-
-export function writeCityBest(storage: Pick<Storage, 'setItem'> | null, key: string, best: number): void {
-  try {
-    storage?.setItem(CITY_BEST_PREFIX + key, String(best));
-  } catch {
-    // Ignored.
   }
 }

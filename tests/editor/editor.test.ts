@@ -14,12 +14,6 @@ describe('editor state', () => {
     expect(e.city.blocks[4]).toEqual([0, 0, 0, 1]);
   });
 
-  it('draw with family plain-2 builds plain-2 blocks', () => {
-    const e = drawColumn(setFamily(newEditor(), 'plain-2'), 4, 21);
-    expect(e.city.heights[4]).toBe(3);
-    expect(e.city.blocks[4]).toEqual([2, 2, 3]);
-  });
-
   it('draw clamps to 14 floors and ground empties', () => {
     let e = drawColumn(newEditor(), 4, 2);
     expect(e.city.heights[4]).toBe(14);
@@ -196,10 +190,12 @@ describe('stamp mode', () => {
 });
 
 describe('setters and dispatch', () => {
-  it('setFamily sets the brush to the family wall', () => {
+  it('setFamily sets the brush to the family wall, but keeps it when the family is unchanged', () => {
     const e = setFamily(newEditor(), 'cathedral');
     expect(e.family).toBe('cathedral');
     expect(e.brush).toBe(blockIndex('cathedral.wall'));
+    const painting = setBrush(e, blockIndex('plain-2.cap'));
+    expect(setFamily(painting, 'cathedral')).toBe(painting);
   });
 
   it('setters ignore unknown values and keep clearedScore', () => {
@@ -224,13 +220,6 @@ describe('setters and dispatch', () => {
     const p = applyAt(setBrush(setMode(drawn, 'paint'), blockIndex('plain-3.wall')), 2, GROUND_ROW - 1);
     expect(p.city.blocks[2]![0]).toBe(blockIndex('plain-3.wall'));
     expect(p.city.heights[2]).toBe(2);
-  });
-});
-
-describe('setFamily', () => {
-  it('keeps the brush when the family is unchanged', () => {
-    const e = setBrush(newEditor(), blockIndex('plain-2.cap'));
-    expect(setFamily(e, e.family)).toBe(e);
   });
 });
 

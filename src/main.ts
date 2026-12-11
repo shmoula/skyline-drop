@@ -15,8 +15,8 @@ import { isClearable, newCityGame, newGame, step, type GameState } from './game/
 import { COLS, ROWS, SCREEN_H, SCREEN_W } from './game/grid';
 import { CURRENT_RULES, getRules } from './game/rules';
 import { createRenderer } from './render/renderer';
-import { readBest, writeBest } from './shell/bestScore';
-import { loadDraft, readCityBest, saveDraft, writeCityBest } from './shell/cityStore';
+import { BEST_KEY, cityBestKey, readBest, writeBest } from './shell/bestScore';
+import { loadDraft, saveDraft } from './shell/cityStore';
 import { advanceClock, STEP_MS } from './shell/clock';
 import { button, createEditorBar } from './shell/editorBar';
 import { createButton } from './shell/input';
@@ -195,17 +195,17 @@ async function start(): Promise<void> {
     };
     startGame(
       newGame({
-        best: readBest(storage),
+        best: readBest(storage, BEST_KEY),
         seed: (Math.random() * 2 ** 32) >>> 0,
         planeWidth: skin.plane.width / skin.manifest.planeFrames,
         buildingTypes: skin.manifest.buildingTypes,
       }),
-      { writeBest: (b) => writeBest(storage, b) },
+      { writeBest: (b) => writeBest(storage, BEST_KEY, b) },
     );
     onTitleChange(true); // show the bar before the first frame so the canvas doesn't jump
   } else if (route.kind === 'play' && shared) {
     const city = shared;
-    const key = cityKey(city);
+    const key = cityBestKey(cityKey(city));
     setBar([
       button('Build your own', () => {
         // Name the skin that actually loaded: if the link's skin was missing we fell back to classic,
@@ -217,10 +217,10 @@ async function start(): Promise<void> {
       newCityGame({
         city: city.city,
         rules: getRules(city.rules)!,
-        best: readCityBest(storage, key),
+        best: readBest(storage, key),
         challenge: { name: city.name, score: city.score },
       }),
-      { writeBest: (b) => writeCityBest(storage, key, b) },
+      { writeBest: (b) => writeBest(storage, key, b) },
     );
   } else {
     editor = restoreDraft(storage);

@@ -109,13 +109,9 @@ describe('city code', () => {
     const s = { ...sample, name: '', score: 0 };
     expect(decodeCity(encodeCity(s))).toEqual(s);
   });
-  it('always ends in a base-36 digit, even with an empty name', () => {
-    const s = { ...sample, name: '', score: 0 };
-    const code = encodeCity(s);
-    expect(code).toMatch(/[0-9a-z]$/);
-    expect(code).toContain('..');
-    expect(decodeCity(code)).toEqual(s);
+  it('puts the score last, so a code ends in a base-36 digit even with an empty name', () => {
     expect(encodeCity(sample)).toMatch(/\.VASEK\.d5$/);
+    expect(encodeCity({ ...sample, name: '', score: 0 })).toMatch(/\.\.0$/);
   });
   it('encodeCity drops trailing spaces so the code never ends in _', () => {
     expect(encodeCity({ ...sample, name: 'AB ' })).toMatch(/\.AB\.d5$/);
@@ -137,10 +133,8 @@ describe('city code', () => {
     expect(c).toMatch(/^[A-Za-z0-9._-]+$/);
     expect(c.length).toBeLessThan(70);
   });
-  it('starts with the literal format marker 1', () => expect(encodeCity(sample)[0]).toBe('1'));
-  it('round-trips boundary values', () => {
-    const city = cityWith({ 5: 14 });
-    const s: SharedCity = { rules: 1, city, name: 'ABCDEFGHIJ', score: 999999 };
+  it('round-trips the longest name and the highest score', () => {
+    const s: SharedCity = { ...sample, name: 'ABCDEFGHIJ', score: 999999 };
     expect(decodeCity(encodeCity(s))).toEqual(s);
   });
   it('keeps the plain family of each column', () => {

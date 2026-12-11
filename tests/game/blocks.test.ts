@@ -11,65 +11,10 @@ import {
   plainFamily,
 } from '../../src/game/blocks';
 
-describe('block catalogue', () => {
-  it('lists the PR 1 blocks in append-only order, frozen', () => {
-    expect(BLOCKS.slice(0, 6).map((b) => b.id)).toEqual([
-      'plain-1.wall', 'plain-1.cap', 'plain-2.wall', 'plain-2.cap', 'plain-3.wall', 'plain-3.cap',
-    ]);
-    expect(Object.isFrozen(BLOCKS)).toBe(true);
-    expect(Object.isFrozen(BLOCKS[0])).toBe(true);
-    expect(BLOCKS.length).toBeLessThanOrEqual(MAX_BLOCKS);
-  });
-
-  it('has well-formed, unique ids whose family matches', () => {
-    const ids = BLOCKS.map((b) => b.id);
-    expect(new Set(ids).size).toBe(ids.length);
-    for (const b of BLOCKS) {
-      expect(b.id).toMatch(/^[a-z0-9-]+\.[a-z0-9-]+$/);
-      expect(b.family).toBe(b.id.split('.')[0]);
-    }
-  });
-
-  it('looks up indices and image files', () => {
-    expect(blockIndex('plain-2.cap')).toBe(3);
-    expect(blockIndex('nope.nothing')).toBe(-1);
-    expect(blockFile('plain-1.wall')).toBe('block-plain-1-wall.png');
-  });
-
-  it('maps legacy types to plain families', () => {
-    expect(plainFamily(2)).toBe('plain-2');
-    expect(plainFamily(7)).toBe('plain-1');
-    expect(plainFamily(0)).toBe('plain-1');
-  });
-});
-
-describe('autoFill', () => {
-  it('fills walls then a cap', () => {
-    expect(autoFill('plain-2', 0)).toEqual([]);
-    expect(autoFill('plain-2', 1)).toEqual([3]);
-    expect(autoFill('plain-2', 4)).toEqual([2, 2, 2, 3]);
-  });
-
-  it('throws on an unknown family', () => {
-    expect(() => autoFill('nope', 2)).toThrow();
-  });
-});
-
-describe('legacyType', () => {
-  it('recognises plain columns', () => {
-    expect(legacyType([2, 2, 3])).toBe(2);
-    expect(legacyType([3])).toBe(2);
-  });
-
-  it('rejects everything else', () => {
-    expect(legacyType([])).toBeNull();
-    expect(legacyType([0, 0, 3])).toBeNull();
-    expect(legacyType([0, 1, 0])).toBeNull();
-    expect(legacyType([0, 0])).toBeNull();
-  });
-});
-
-const NEW_BLOCKS: ReadonlyArray<readonly [string, string]> = [
+/** The whole catalogue in order. Indices are share-code values, so this list may only grow at the end. */
+const CATALOGUE: ReadonlyArray<readonly [string, string]> = [
+  ['plain-1.wall', 'wall'], ['plain-1.cap', 'cap'], ['plain-2.wall', 'wall'], ['plain-2.cap', 'cap'],
+  ['plain-3.wall', 'wall'], ['plain-3.cap', 'cap'],
   ['tower.plinth', 'plinth'], ['tower.wall', 'wall'], ['tower.clock', 'feature'],
   ['tower.belfry', 'feature'], ['tower.spire-base', 'feature'], ['tower.spire', 'cap'],
   ['cathedral.plinth', 'plinth'], ['cathedral.wall', 'wall'], ['cathedral.drum', 'feature'],
@@ -89,22 +34,56 @@ const NEW_BLOCKS: ReadonlyArray<readonly [string, string]> = [
   ['basil.tent', 'feature'], ['basil.dome', 'cap'],
 ];
 
-describe('block catalogue: new families', () => {
-  it('appends 41 blocks in table order with the right roles', () => {
-    expect(BLOCKS.length).toBe(47);
+describe('block catalogue', () => {
+  it('lists every block in append-only order with its role, frozen and within MAX_BLOCKS', () => {
+    expect(BLOCKS.map((b) => [b.id, b.role])).toEqual(CATALOGUE);
     expect(BLOCKS.length).toBeLessThanOrEqual(MAX_BLOCKS);
-    expect(BLOCKS.slice(6).map((b) => b.id)).toEqual(NEW_BLOCKS.map(([id]) => id));
-    for (const [id, role] of NEW_BLOCKS) expect(BLOCKS[blockIndex(id)]!.role).toBe(role);
+    expect(Object.isFrozen(BLOCKS)).toBe(true);
+    expect(Object.isFrozen(BLOCKS[0])).toBe(true);
   });
 
-  it('gives each new family exactly one wall and one cap', () => {
-    for (const f of ['tower', 'cathedral', 'refinery', 'plant', 'datacenter', 'fortress', 'kremlin', 'spasskaya', 'basil']) {
-      const own = BLOCKS.filter((b) => b.family === f);
-      expect(own.filter((b) => b.role === 'wall')).toHaveLength(1);
-      expect(own.filter((b) => b.role === 'cap')).toHaveLength(1);
+  it('has well-formed ids whose family matches', () => {
+    for (const b of BLOCKS) {
+      expect(b.id).toMatch(/^[a-z0-9-]+\.[a-z0-9-]+$/);
+      expect(b.family).toBe(b.id.split('.')[0]);
     }
   });
 
+  it('gives every family exactly one wall and one cap', () => {
+    for (const f of FAMILIES) {
+      const own = BLOCKS.filter((b) => b.family === f);
+      expect(own.filter((b) => b.role === 'wall'), f).toHaveLength(1);
+      expect(own.filter((b) => b.role === 'cap'), f).toHaveLength(1);
+    }
+  });
+
+  it('looks up indices and image files', () => {
+    expect(blockIndex('plain-2.cap')).toBe(3);
+    expect(blockIndex('nope.nothing')).toBe(-1);
+    expect(blockFile('plain-1.wall')).toBe('block-plain-1-wall.png');
+    expect(blockFile('tower.spire-base')).toBe('block-tower-spire-base.png');
+  });
+
+  it('maps legacy types to plain families', () => {
+    expect(plainFamily(2)).toBe('plain-2');
+    expect(plainFamily(7)).toBe('plain-1');
+    expect(plainFamily(0)).toBe('plain-1');
+  });
+});
+
+describe('autoFill', () => {
+  it('throws on an unknown family', () => {
+    expect(() => autoFill('nope', 2)).toThrow();
+  });
+});
+
+describe('legacyType', () => {
+  it('rejects everything but an auto-filled plain column', () => {
+    expect(legacyType([])).toBeNull();
+    expect(legacyType([0, 0, 3])).toBeNull();
+    expect(legacyType([0, 1, 0])).toBeNull();
+    expect(legacyType([0, 0])).toBeNull();
+  });
 });
 
 describe('fill recipes', () => {
@@ -130,7 +109,7 @@ describe('fill recipes', () => {
     }
   });
 
-  it('keeps plain families as walls plus a cap', () => {
+  it('keeps plain families as walls plus a cap, recognised as their legacy type', () => {
     for (let n = 1; n <= 3; n++) {
       const wall = blockIndex(`plain-${n}.wall`);
       const cap = blockIndex(`plain-${n}.cap`);
@@ -164,7 +143,7 @@ describe('fill recipes', () => {
     expect(ids('datacenter', 2)).toEqual(['datacenter.plinth', 'datacenter.dish']);
   });
 
-  it('never exceeds the requested height', () => {
+  it('fills exactly the requested height', () => {
     for (const f of FAMILIES) for (let h = 0; h <= 14; h++) expect(autoFill(f, h)).toHaveLength(h);
   });
 });
