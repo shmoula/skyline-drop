@@ -122,19 +122,26 @@ async function start(): Promise<void> {
   const { skin } = skinInfo;
 
   const screen = document.getElementById('game') as HTMLCanvasElement;
+  // The picture plus its margins: taps anywhere on it count as the game's button.
+  const stage = document.getElementById('stage')!;
   const bar = document.getElementById('bar')!;
   const safe = document.getElementById('safe')!;
   const rotate = document.getElementById('rotate')!;
   const platform = readPlatform(window);
   const backdrop = document.getElementById('backdrop') as HTMLCanvasElement;
   const backdropCtx = backdrop.getContext('2d')!;
-  // The spare space around the picture, refilled from the picture's edges every play frame.
+  // The spare space around the picture, refilled every play frame from the edges of its sky and ground.
   let strips: Strip[] = [];
   const out = screen.getContext('2d')!;
   const offscreen = document.createElement('canvas');
   offscreen.width = SCREEN_W;
   offscreen.height = SCREEN_H;
   const renderer = createRenderer(offscreen.getContext('2d')!, skin);
+  // Sky and ground only, so the edge strips never smear the plane or a building out to the screen's corners.
+  const scenery = document.createElement('canvas');
+  scenery.width = SCREEN_W;
+  scenery.height = SCREEN_H;
+  const sceneryCtx = scenery.getContext('2d')!;
   const loupe = createLoupe(document.getElementById('loupe') as HTMLCanvasElement, renderer.lineColour);
   // The touch being magnified (edit mode, Paint only): its client position and the cell under it, unclamped.
   let finger: { id: number; x: number; y: number; col: number; row: number } | null = null;
@@ -186,12 +193,12 @@ async function start(): Promise<void> {
     savedBest = s.best;
     writeGameBest = opts.writeBest;
     onGameOver = opts.onGameOver ?? (() => {});
-    gameButton ??= createButton(window, screen);
+    gameButton ??= createButton(window, stage);
   };
   // A tap that starts a run also asks for fullscreen landscape (Android), on the finger's lift. It is a
   // listener of its own, so the game's button still sees the press and the run starts.
   armLandscapeTap(
-    screen,
+    stage,
     () => state?.phase === 'title' || state?.phase === 'gameOver',
     () => void enterLandscape(document, window.screen.orientation, platform, () => state !== null),
   );
@@ -461,9 +468,10 @@ async function start(): Promise<void> {
     out.imageSmoothingEnabled = false;
     out.drawImage(offscreen, 0, 0, screen.width, screen.height);
     backdropCtx.clearRect(0, 0, backdrop.width, backdrop.height);
-    if (current !== null) {
+    if (current !== null && strips.length > 0) {
+      renderer.scenery(sceneryCtx);
       backdropCtx.imageSmoothingEnabled = false;
-      for (const st of strips) backdropCtx.drawImage(offscreen, st.sx, st.sy, st.sw, st.sh, st.dx, st.dy, st.dw, st.dh);
+      for (const st of strips) backdropCtx.drawImage(scenery, st.sx, st.sy, st.sw, st.sh, st.dx, st.dy, st.dw, st.dh);
     }
     if (finger) {
       // Leaving the editor or switching away from Paint ends the loupe, even mid-touch.
