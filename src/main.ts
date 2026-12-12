@@ -198,7 +198,7 @@ async function start(): Promise<void> {
   armLandscapeTap(
     screen,
     () => state !== null && tapStartsRun(state.phase),
-    () => void enterLandscape(landscapeHost(document), platform),
+    () => void enterLandscape(landscapeHost(document), platform, () => state !== null),
   );
   const stopGame = () => {
     gameButton?.dispose();

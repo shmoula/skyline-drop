@@ -11,7 +11,10 @@ export interface LandscapeHost {
 export function landscapeHost(doc: Document): LandscapeHost {
   const orientation = (doc.defaultView?.screen.orientation ?? undefined) as LandscapeHost['orientation'];
   return {
-    fullscreenElement: doc.fullscreenElement,
+    // Read live: a pending request can land after this host was made.
+    get fullscreenElement() {
+      return doc.fullscreenElement;
+    },
     root: doc.documentElement,
     exitFullscreen: doc.exitFullscreen ? () => doc.exitFullscreen() : undefined,
     orientation: orientation && {
@@ -24,9 +27,14 @@ export function landscapeHost(doc: Document): LandscapeHost {
 /**
  * Fill the screen in landscape where the browser allows it: fullscreen first (Android only locks the
  * orientation of a fullscreen page), then the lock. Refusals are expected on many browsers and ignored.
- * Must be called from inside a tap, which is what lets the page go fullscreen.
+ * Must be called from inside a tap, which is what lets the page go fullscreen. If `stillPlaying()` turns false
+ * while the request is pending (the player went back to the editor), the screen is given back instead.
  */
-export async function enterLandscape(host: LandscapeHost, p: Platform): Promise<void> {
+export async function enterLandscape(
+  host: LandscapeHost,
+  p: Platform,
+  stillPlaying: () => boolean = () => true,
+): Promise<void> {
   const action = fullscreenAction(p, host.fullscreenElement !== null);
   if (action === 'none') return;
   if (action === 'enter') {
@@ -35,6 +43,10 @@ export async function enterLandscape(host: LandscapeHost, p: Platform): Promise<
     } catch {
       // Refused: the lock below may still work in an installed app, and play goes on either way.
     }
+  }
+  if (!stillPlaying()) {
+    leaveLandscape(host);
+    return;
   }
   try {
     await host.orientation?.lock?.('landscape');

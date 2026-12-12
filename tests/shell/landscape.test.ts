@@ -67,6 +67,19 @@ describe('enterLandscape', () => {
     expect(calls).toEqual(['requestFullscreen']);
   });
 
+  it('backs out when play ends while fullscreen is still being entered', async () => {
+    let playing = true;
+    const { host, calls } = fakeHost();
+    const request = host.root.requestFullscreen!;
+    host.root.requestFullscreen = async () => {
+      await request();
+      host.fullscreenElement = {} as Element; // the request lands...
+      playing = false; // ...after the player already went back to the editor
+    };
+    await enterLandscape(host, android, () => playing);
+    expect(calls).toEqual(['requestFullscreen', 'unlock', 'exitFullscreen']); // gives the screen back, never locks
+  });
+
   it('asks nothing of iPhone Safari', async () => {
     const { host, calls } = fakeHost();
     await enterLandscape(host, iphone);
