@@ -17,12 +17,15 @@ import { CURRENT_RULES, getRules } from './game/rules';
 import { createRenderer } from './render/renderer';
 import { BEST_KEY, cityBestKey, readBest, writeBest } from './shell/bestScore';
 import { loadDraft, saveDraft } from './shell/cityStore';
-import { advanceClock, STEP_MS } from './shell/clock';
+import { advanceClock, frameElapsed, STEP_MS } from './shell/clock';
 import { button, createEditorBar } from './shell/editorBar';
 import { createButton } from './shell/input';
+import { dismissTip, tipDismissed } from './shell/iosTip';
 import { createLoupe } from './shell/loupe';
+import { armLandscapeTap, enterLandscape, leaveLandscape } from './shell/landscape';
+import { readPlatform, shouldPromptRotate, shouldShowIosTip } from './shell/mobile';
 import { parseRoute, shareUrl } from './shell/route';
-import { fitViewport } from './shell/viewport';
+import { edgeStrips, fitSafe, type Strip } from './shell/viewport';
 import { loadSkin } from './skin/load';
 import type { Skin } from './skin/types';
 
@@ -120,6 +123,13 @@ async function start(): Promise<void> {
 
   const screen = document.getElementById('game') as HTMLCanvasElement;
   const bar = document.getElementById('bar')!;
+  const safe = document.getElementById('safe')!;
+  const rotate = document.getElementById('rotate')!;
+  const platform = readPlatform(window);
+  const backdrop = document.getElementById('backdrop') as HTMLCanvasElement;
+  const backdropCtx = backdrop.getContext('2d')!;
+  // The spare space around the picture, refilled from the picture's edges every play frame.
+  let strips: Strip[] = [];
   const out = screen.getContext('2d')!;
   const offscreen = document.createElement('canvas');
   offscreen.width = SCREEN_W;
@@ -135,11 +145,16 @@ async function start(): Promise<void> {
 
   const fit = () => {
     const barH = bar.hidden ? 0 : bar.offsetHeight;
-    const vp = fitViewport(window.innerWidth, Math.max(1, window.innerHeight - barH));
+    const vp = fitSafe(safe.getBoundingClientRect(), window.innerHeight, barH);
     const dpr = window.devicePixelRatio || 1;
     Object.assign(screen.style, { left: `${vp.x}px`, top: `${vp.y}px`, width: `${vp.width}px`, height: `${vp.height}px` });
     screen.width = Math.round(vp.width * dpr);
     screen.height = Math.round(vp.height * dpr);
+    backdrop.width = Math.round(window.innerWidth * dpr);
+    backdrop.height = Math.round(window.innerHeight * dpr);
+    backdropCtx.setTransform(dpr, 0, 0, dpr, 0, 0); // strips are in CSS pixels
+    // Phones only: desktop keeps its black letterbox.
+    strips = platform.touch ? edgeStrips(vp, window.innerWidth, window.innerHeight) : [];
   };
   window.addEventListener('resize', fit);
   window.addEventListener('orientationchange', fit);
@@ -173,6 +188,13 @@ async function start(): Promise<void> {
     onGameOver = opts.onGameOver ?? (() => {});
     gameButton ??= createButton(window, screen);
   };
+  // A tap that starts a run also asks for fullscreen landscape (Android), on the finger's lift. It is a
+  // listener of its own, so the game's button still sees the press and the run starts.
+  armLandscapeTap(
+    screen,
+    () => state?.phase === 'title' || state?.phase === 'gameOver',
+    () => void enterLandscape(document, window.screen.orientation, platform, () => state !== null),
+  );
   const stopGame = () => {
     gameButton?.dispose();
     gameButton = null;
@@ -187,11 +209,20 @@ async function start(): Promise<void> {
     const buildBtn = button('Build a city', () => {
       location.hash = '#edit';
     });
+    // iPhone Safari can't go fullscreen: on the title screen, suggest adding the game to the home screen.
+    const tip = document.getElementById('tip')!;
+    let tipClosed = tipDismissed(storage);
+    tip.querySelector('button')!.addEventListener('click', () => {
+      tipClosed = true;
+      dismissTip(storage);
+      tip.hidden = true;
+    });
     let onTitle: boolean | null = null;
     onTitleChange = (t) => {
       if (t === onTitle) return;
       onTitle = t;
       setBar(t ? [buildBtn] : null);
+      tip.hidden = !(t && shouldShowIosTip(platform, tipClosed));
     };
     startGame(
       newGame({
@@ -283,6 +314,7 @@ async function start(): Promise<void> {
       // Leaving while clearing or landing: the clear is already earned, so record it before the game is dropped.
       if (state?.clearedRow != null) update(recordClear(editor!, state.score));
       stopGame();
+      leaveLandscape(document, window.screen.orientation);
       setBar(editorBar.elements);
       refreshBar();
     };
@@ -395,7 +427,10 @@ async function start(): Promise<void> {
   });
 
   const frame = (now: number) => {
-    const elapsed = last === null ? 0 : now - last;
+    // A phone held upright during play freezes the game behind the turn-your-phone prompt.
+    const paused = shouldPromptRotate(platform, state !== null, window.innerWidth, window.innerHeight);
+    rotate.hidden = !paused;
+    const elapsed = frameElapsed(last, now, paused);
     last = now;
     const clock = advanceClock(acc, elapsed);
     acc = clock.accMs;
@@ -405,7 +440,9 @@ async function start(): Promise<void> {
       pressed = false;
       renderer.drawEditor(editor!, check);
     } else {
-      pressed = (gameButton?.consume() ?? false) || pressed; // keep a press until a step can use it
+      const tapped = gameButton?.consume() ?? false;
+      // Keep a press until a step can use it; a tap on the turn-your-phone prompt is not a bomb.
+      pressed = !paused && (tapped || pressed);
       let s = current;
       for (let i = 0; i < clock.steps; i++) {
         const prev = s;
@@ -423,6 +460,11 @@ async function start(): Promise<void> {
     }
     out.imageSmoothingEnabled = false;
     out.drawImage(offscreen, 0, 0, screen.width, screen.height);
+    backdropCtx.clearRect(0, 0, backdrop.width, backdrop.height);
+    if (current !== null) {
+      backdropCtx.imageSmoothingEnabled = false;
+      for (const st of strips) backdropCtx.drawImage(offscreen, st.sx, st.sy, st.sw, st.sh, st.dx, st.dy, st.dw, st.dh);
+    }
     if (finger) {
       // Leaving the editor or switching away from Paint ends the loupe, even mid-touch.
       if (current === null && editor?.mode === 'paint') loupe.draw(offscreen, finger.col, finger.row, finger.x, finger.y);

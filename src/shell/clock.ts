@@ -17,3 +17,8 @@ export function advanceClock(
   acc = Math.max(acc - steps * stepMs, 0);
   return { steps, accMs: acc };
 }
+
+/** Real time to feed the clock this frame: none on the first frame or while play is paused. */
+export function frameElapsed(last: number | null, now: number, paused: boolean): number {
+  return paused || last === null ? 0 : now - last;
+}
