@@ -10,12 +10,19 @@ export const GAME_TITLE = 'SKYLINE DROP';
 type Img = CanvasImageSource & ImageLike;
 
 /** Draws a GameState onto a 320×200 context using the active skin. Holds no game logic. */
-export function createRenderer(ctx: CanvasRenderingContext2D, skin: Skin<Img>): { draw(s: GameState): void; drawEditor(e: EditorState, check: 'clearable' | 'too-hard' | 'empty'): void; lineColour: string } {
+export function createRenderer(ctx: CanvasRenderingContext2D, skin: Skin<Img>): {
+  draw(s: GameState): void;
+  drawEditor(e: EditorState, check: 'clearable' | 'too-hard' | 'empty'): void;
+  /** The last frame's sky and ground alone, without plane, city, text or blasts: safe to stretch past the picture's edges. */
+  scenery(target: CanvasRenderingContext2D): void;
+  lineColour: string;
+} {
   const { manifest: m } = skin;
   const cw = m.font.charWidth;
   const ch = m.font.charHeight;
   const planeFrameW = skin.plane.width / m.planeFrames;
   let frame = 0;
+  let hadGround = false;
 
   const text = (str: string, x: number, y: number) => {
     [...str.toUpperCase()].forEach((c, i) => {
@@ -26,15 +33,17 @@ export function createRenderer(ctx: CanvasRenderingContext2D, skin: Skin<Img>): 
   };
   const centred = (str: string, y: number) => text(str, Math.round((SCREEN_W - str.length * cw) / 2), y);
 
-  const background = () => {
-    ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = m.colours.background;
-    ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
-    if (skin.background) ctx.drawImage(skin.background, 0, 0);
+  const background = (c = ctx) => {
+    if (c === ctx) hadGround = false;
+    c.imageSmoothingEnabled = false;
+    c.fillStyle = m.colours.background;
+    c.fillRect(0, 0, SCREEN_W, SCREEN_H);
+    if (skin.background) c.drawImage(skin.background, 0, 0);
   };
 
-  const ground = () => {
-    for (let c = 0; c < COLS; c++) ctx.drawImage(skin.ground, c * CELL_W, GROUND_ROW * CELL_H);
+  const ground = (c = ctx) => {
+    if (c === ctx) hadGround = true;
+    for (let col = 0; col < COLS; col++) c.drawImage(skin.ground, col * CELL_W, GROUND_ROW * CELL_H);
   };
 
   const city = (cityData: City, damage?: Damage[]) => {
@@ -82,6 +91,10 @@ export function createRenderer(ctx: CanvasRenderingContext2D, skin: Skin<Img>): 
 
   return {
     lineColour,
+    scenery(target) {
+      background(target);
+      if (hadGround) ground(target);
+    },
     drawEditor(e, check) {
       frame++;
       background();
