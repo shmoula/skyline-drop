@@ -122,6 +122,8 @@ async function start(): Promise<void> {
   const { skin } = skinInfo;
 
   const screen = document.getElementById('game') as HTMLCanvasElement;
+  // The picture plus its margins: taps anywhere on it count as the game's button.
+  const stage = document.getElementById('stage')!;
   const bar = document.getElementById('bar')!;
   const safe = document.getElementById('safe')!;
   const rotate = document.getElementById('rotate')!;
@@ -191,12 +193,12 @@ async function start(): Promise<void> {
     savedBest = s.best;
     writeGameBest = opts.writeBest;
     onGameOver = opts.onGameOver ?? (() => {});
-    gameButton ??= createButton(window, screen);
+    gameButton ??= createButton(window, stage);
   };
   // A tap that starts a run also asks for fullscreen landscape (Android), on the finger's lift. It is a
   // listener of its own, so the game's button still sees the press and the run starts.
   armLandscapeTap(
-    screen,
+    stage,
     () => state?.phase === 'title' || state?.phase === 'gameOver',
     () => void enterLandscape(document, window.screen.orientation, platform, () => state !== null),
   );
