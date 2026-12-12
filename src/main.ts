@@ -22,8 +22,8 @@ import { button, createEditorBar } from './shell/editorBar';
 import { createButton } from './shell/input';
 import { dismissTip, tipDismissed } from './shell/iosTip';
 import { createLoupe } from './shell/loupe';
-import { armLandscapeTap, enterLandscape, landscapeHost, leaveLandscape } from './shell/landscape';
-import { readPlatform, shouldPromptRotate, shouldShowIosTip, tapStartsRun } from './shell/mobile';
+import { armLandscapeTap, enterLandscape, leaveLandscape } from './shell/landscape';
+import { readPlatform, shouldPromptRotate, shouldShowIosTip } from './shell/mobile';
 import { parseRoute, shareUrl } from './shell/route';
 import { edgeStrips, fitSafe, type Strip } from './shell/viewport';
 import { loadSkin } from './skin/load';
@@ -152,14 +152,9 @@ async function start(): Promise<void> {
     screen.height = Math.round(vp.height * dpr);
     backdrop.width = Math.round(window.innerWidth * dpr);
     backdrop.height = Math.round(window.innerHeight * dpr);
+    backdropCtx.setTransform(dpr, 0, 0, dpr, 0, 0); // strips are in CSS pixels
     // Phones only: desktop keeps its black letterbox.
-    strips = (platform.touch ? edgeStrips(vp, window.innerWidth, window.innerHeight) : []).map((s) => ({
-      ...s,
-      dx: s.dx * dpr,
-      dy: s.dy * dpr,
-      dw: s.dw * dpr,
-      dh: s.dh * dpr,
-    }));
+    strips = platform.touch ? edgeStrips(vp, window.innerWidth, window.innerHeight) : [];
   };
   window.addEventListener('resize', fit);
   window.addEventListener('orientationchange', fit);
@@ -197,8 +192,8 @@ async function start(): Promise<void> {
   // listener of its own, so the game's button still sees the press and the run starts.
   armLandscapeTap(
     screen,
-    () => state !== null && tapStartsRun(state.phase),
-    () => void enterLandscape(landscapeHost(document), platform, () => state !== null),
+    () => state?.phase === 'title' || state?.phase === 'gameOver',
+    () => void enterLandscape(document, window.screen.orientation, platform, () => state !== null),
   );
   const stopGame = () => {
     gameButton?.dispose();
@@ -319,7 +314,7 @@ async function start(): Promise<void> {
       // Leaving while clearing or landing: the clear is already earned, so record it before the game is dropped.
       if (state?.clearedRow != null) update(recordClear(editor!, state.score));
       stopGame();
-      leaveLandscape(landscapeHost(document));
+      leaveLandscape(document, window.screen.orientation);
       setBar(editorBar.elements);
       refreshBar();
     };
@@ -445,11 +440,9 @@ async function start(): Promise<void> {
       pressed = false;
       renderer.drawEditor(editor!, check);
     } else {
-      if (paused) {
-        gameButton?.consume(); // a tap on the prompt is not a bomb
-        pressed = false;
-      }
-      pressed = (gameButton?.consume() ?? false) || pressed; // keep a press until a step can use it
+      const tapped = gameButton?.consume() ?? false;
+      // Keep a press until a step can use it; a tap on the turn-your-phone prompt is not a bomb.
+      pressed = !paused && (tapped || pressed);
       let s = current;
       for (let i = 0; i < clock.steps; i++) {
         const prev = s;

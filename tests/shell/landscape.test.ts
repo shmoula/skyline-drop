@@ -1,17 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { armLandscapeTap, enterLandscape, leaveLandscape, type LandscapeHost } from '../../src/shell/landscape';
+import {
+  armLandscapeTap,
+  enterLandscape,
+  leaveLandscape,
+  type FullscreenDoc,
+  type Orientation,
+} from '../../src/shell/landscape';
 import type { Platform } from '../../src/shell/mobile';
 
 const android: Platform = { touch: true, ios: false, standalone: false, fullscreenEnabled: true };
+const androidApp: Platform = { ...android, standalone: true };
+const desktop: Platform = { touch: false, ios: false, standalone: false, fullscreenEnabled: true };
+/** Play is still on when the fullscreen request settles. */
+const playing = () => true;
 const iphone: Platform = { touch: true, ios: true, standalone: false, fullscreenEnabled: false };
 
-/** A host that records what was asked of it; `fail` names calls that reject or throw. */
+/** A document and orientation that record what was asked of them; `fail` names calls that reject or throw. */
 function fakeHost(opts: { inFullscreen?: boolean; fail?: string[]; noLock?: boolean } = {}) {
   const calls: string[] = [];
   const fail = new Set(opts.fail ?? []);
-  const host: LandscapeHost = {
+  const doc = {
     fullscreenElement: opts.inFullscreen ? ({} as Element) : null,
-    root: {
+    documentElement: {
       requestFullscreen: async () => {
         calls.push('requestFullscreen');
         if (fail.has('requestFullscreen')) throw new Error('denied');
@@ -21,88 +31,100 @@ function fakeHost(opts: { inFullscreen?: boolean; fail?: string[]; noLock?: bool
       calls.push('exitFullscreen');
       if (fail.has('exitFullscreen')) throw new Error('denied');
     },
-    orientation: {
-      lock: opts.noLock
-        ? undefined
-        : async (o) => {
-            calls.push(`lock:${o}`);
-            if (fail.has('lock')) throw new Error('not supported');
-          },
-      unlock: () => {
-        calls.push('unlock');
-        if (fail.has('unlock')) throw new Error('not supported');
-      },
+  } satisfies FullscreenDoc;
+  const orientation: Orientation = {
+    lock: opts.noLock
+      ? undefined
+      : async (o) => {
+          calls.push(`lock:${o}`);
+          if (fail.has('lock')) throw new Error('not supported');
+        },
+    unlock: () => {
+      calls.push('unlock');
+      if (fail.has('unlock')) throw new Error('not supported');
     },
   };
-  return { host, calls };
+  return { doc, orientation, calls };
 }
 
 describe('enterLandscape', () => {
   it('goes fullscreen, then locks landscape, in an Android browser', async () => {
-    const { host, calls } = fakeHost();
-    await enterLandscape(host, android);
+    const { doc, orientation, calls } = fakeHost();
+    await enterLandscape(doc, orientation, android, playing);
     expect(calls).toEqual(['requestFullscreen', 'lock:landscape']);
   });
 
   it('only locks when already fullscreen', async () => {
-    const { host, calls } = fakeHost({ inFullscreen: true });
-    await enterLandscape(host, android);
+    const { doc, orientation, calls } = fakeHost({ inFullscreen: true });
+    await enterLandscape(doc, orientation, android, playing);
     expect(calls).toEqual(['lock:landscape']);
   });
 
   it('still tries the lock when fullscreen is refused, and does not throw', async () => {
-    const { host, calls } = fakeHost({ fail: ['requestFullscreen'] });
-    await expect(enterLandscape(host, android)).resolves.toBeUndefined();
+    const { doc, orientation, calls } = fakeHost({ fail: ['requestFullscreen'] });
+    await expect(enterLandscape(doc, orientation, android, playing)).resolves.toBeUndefined();
     expect(calls).toEqual(['requestFullscreen', 'lock:landscape']);
   });
 
   it('does not throw when the lock is refused', async () => {
-    const { host } = fakeHost({ fail: ['lock'] });
-    await expect(enterLandscape(host, android)).resolves.toBeUndefined();
+    const { doc, orientation } = fakeHost({ fail: ['lock'] });
+    await expect(enterLandscape(doc, orientation, android, playing)).resolves.toBeUndefined();
   });
 
   it('does not throw when there is no lock at all', async () => {
-    const { host, calls } = fakeHost({ noLock: true });
-    await expect(enterLandscape(host, android)).resolves.toBeUndefined();
+    const { doc, orientation, calls } = fakeHost({ noLock: true });
+    await expect(enterLandscape(doc, orientation, android, playing)).resolves.toBeUndefined();
     expect(calls).toEqual(['requestFullscreen']);
   });
 
   it('backs out when play ends while fullscreen is still being entered', async () => {
     let playing = true;
-    const { host, calls } = fakeHost();
-    const request = host.root.requestFullscreen!;
-    host.root.requestFullscreen = async () => {
+    const { doc, orientation, calls } = fakeHost();
+    const request = doc.documentElement.requestFullscreen!;
+    doc.documentElement.requestFullscreen = async () => {
       await request();
-      host.fullscreenElement = {} as Element; // the request lands...
+      doc.fullscreenElement = {} as Element; // the request lands...
       playing = false; // ...after the player already went back to the editor
     };
-    await enterLandscape(host, android, () => playing);
+    await enterLandscape(doc, orientation, android, () => playing);
     expect(calls).toEqual(['requestFullscreen', 'unlock', 'exitFullscreen']); // gives the screen back, never locks
   });
 
+  it('only locks in an installed app', async () => {
+    const { doc, orientation, calls } = fakeHost();
+    await enterLandscape(doc, orientation, androidApp, playing);
+    expect(calls).toEqual(['lock:landscape']);
+  });
+
+  it('asks nothing of a desktop browser', async () => {
+    const { doc, orientation, calls } = fakeHost();
+    await enterLandscape(doc, orientation, desktop, playing);
+    expect(calls).toEqual([]);
+  });
+
   it('asks nothing of iPhone Safari', async () => {
-    const { host, calls } = fakeHost();
-    await enterLandscape(host, iphone);
+    const { doc, orientation, calls } = fakeHost();
+    await enterLandscape(doc, orientation, iphone, playing);
     expect(calls).toEqual([]);
   });
 });
 
 describe('leaveLandscape', () => {
   it('unlocks and leaves fullscreen', () => {
-    const { host, calls } = fakeHost({ inFullscreen: true });
-    leaveLandscape(host);
+    const { doc, orientation, calls } = fakeHost({ inFullscreen: true });
+    leaveLandscape(doc, orientation);
     expect(calls).toEqual(['unlock', 'exitFullscreen']);
   });
 
   it('only unlocks when not fullscreen', () => {
-    const { host, calls } = fakeHost();
-    leaveLandscape(host);
+    const { doc, orientation, calls } = fakeHost();
+    leaveLandscape(doc, orientation);
     expect(calls).toEqual(['unlock']);
   });
 
   it('does not throw when unlock or exit is refused', () => {
-    const { host, calls } = fakeHost({ inFullscreen: true, fail: ['unlock', 'exitFullscreen'] });
-    expect(() => leaveLandscape(host)).not.toThrow();
+    const { doc, orientation, calls } = fakeHost({ inFullscreen: true, fail: ['unlock', 'exitFullscreen'] });
+    expect(() => leaveLandscape(doc, orientation)).not.toThrow();
     expect(calls).toEqual(['unlock', 'exitFullscreen']);
   });
 });

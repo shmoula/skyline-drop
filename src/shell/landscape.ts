@@ -1,27 +1,16 @@
-import { fullscreenAction, type Platform } from './mobile';
+import type { Platform } from './mobile';
 
-/** The slice of the browser that fullscreen and orientation locking need; every part may be missing. */
-export interface LandscapeHost {
-  fullscreenElement: Element | null;
-  root: { requestFullscreen?(): Promise<void> };
+/** The slice of `document` that fullscreen needs. The real `document` fits it as is. */
+export interface FullscreenDoc {
+  readonly fullscreenElement: Element | null;
+  readonly documentElement: { requestFullscreen?(): Promise<void> };
   exitFullscreen?(): Promise<void>;
-  orientation?: { lock?(o: 'landscape'): Promise<void>; unlock?(): void };
 }
 
-export function landscapeHost(doc: Document): LandscapeHost {
-  const orientation = (doc.defaultView?.screen.orientation ?? undefined) as LandscapeHost['orientation'];
-  return {
-    // Read live: a pending request can land after this host was made.
-    get fullscreenElement() {
-      return doc.fullscreenElement;
-    },
-    root: doc.documentElement,
-    exitFullscreen: doc.exitFullscreen ? () => doc.exitFullscreen() : undefined,
-    orientation: orientation && {
-      lock: orientation.lock ? (o) => orientation.lock!(o) : undefined,
-      unlock: orientation.unlock ? () => orientation.unlock!() : undefined,
-    },
-  };
+/** The slice of `screen.orientation` used here. Many browsers lack `lock`, and some lack the object. */
+export interface Orientation {
+  lock?(o: 'landscape'): Promise<void>;
+  unlock?(): void;
 }
 
 /**
@@ -31,38 +20,40 @@ export function landscapeHost(doc: Document): LandscapeHost {
  * while the request is pending (the player went back to the editor), the screen is given back instead.
  */
 export async function enterLandscape(
-  host: LandscapeHost,
+  doc: FullscreenDoc,
+  orientation: Orientation | undefined,
   p: Platform,
-  stillPlaying: () => boolean = () => true,
+  stillPlaying: () => boolean,
 ): Promise<void> {
-  const action = fullscreenAction(p, host.fullscreenElement !== null);
-  if (action === 'none') return;
-  if (action === 'enter') {
+  if (!p.touch) return;
+  // An installed app or a page already fullscreen only needs the lock.
+  if (!p.standalone && doc.fullscreenElement === null) {
+    if (!p.fullscreenEnabled) return;
     try {
-      await host.root.requestFullscreen?.();
+      await doc.documentElement.requestFullscreen?.();
     } catch {
       // Refused: the lock below may still work in an installed app, and play goes on either way.
     }
   }
   if (!stillPlaying()) {
-    leaveLandscape(host);
+    leaveLandscape(doc, orientation);
     return;
   }
   try {
-    await host.orientation?.lock?.('landscape');
+    await orientation?.lock?.('landscape');
   } catch {
     // Not supported or not allowed here.
   }
 }
 
 /** Give the screen back for the portrait editor: release the lock and leave fullscreen. Never throws. */
-export function leaveLandscape(host: LandscapeHost): void {
+export function leaveLandscape(doc: FullscreenDoc, orientation: Orientation | undefined): void {
   try {
-    host.orientation?.unlock?.();
+    orientation?.unlock?.();
   } catch {
     // Nothing was locked, or unlocking is not supported.
   }
-  if (host.fullscreenElement !== null) host.exitFullscreen?.().catch(() => {});
+  if (doc.fullscreenElement !== null) doc.exitFullscreen?.().catch(() => {});
 }
 
 /**
