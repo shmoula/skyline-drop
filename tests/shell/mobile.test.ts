@@ -6,9 +6,9 @@ import {
   type Platform,
 } from '../../src/shell/mobile';
 
-const desktop: Platform = { touch: false, ios: false, standalone: false, fullscreenEnabled: true };
-const android: Platform = { touch: true, ios: false, standalone: false, fullscreenEnabled: true };
-const iphone: Platform = { touch: true, ios: true, standalone: false, fullscreenEnabled: false };
+const desktop: Platform = { touch: false, ios: false, standalone: false, fullscreenEnabled: true, embedded: false };
+const android: Platform = { touch: true, ios: false, standalone: false, fullscreenEnabled: true, embedded: false };
+const iphone: Platform = { touch: true, ios: true, standalone: false, fullscreenEnabled: false, embedded: false };
 const iphoneApp: Platform = { ...iphone, standalone: true };
 
 describe('desktop', () => {
@@ -40,6 +40,10 @@ describe('shouldShowIosTip', () => {
 
   it('does not show once launched from the home screen', () => {
     expect(shouldShowIosTip(iphoneApp, false)).toBe(false);
+  });
+
+  it('does not show inside another page, which is what the home screen would get', () => {
+    expect(shouldShowIosTip({ ...iphone, embedded: true }, false)).toBe(false);
   });
 
   it('does not show on Android', () => {
