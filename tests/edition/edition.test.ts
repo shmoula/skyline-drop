@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
 import { editionBestKey, editionRoute, editionSkin, parseEdition } from '../../src/edition/edition';
 
@@ -41,6 +42,26 @@ describe('an edition file', () => {
   ])('is refused for %s, naming the file and the culprit', (_, over, culprit) => {
     expect(() => parse(over)).toThrow(/^editions\/mine\.json: /);
     expect(() => parse(over)).toThrow(culprit);
+  });
+
+  it.each(SKINS)('takes exactly the title characters that the %s font draws', (skin) => {
+    const font = PNG.sync.read(readFileSync(new URL(`../../public/skins/${skin}/font.png`, import.meta.url)));
+    const drawn = (code: number) => {
+      const [left, top] = [((code - 32) % 16) * 8, Math.floor((code - 32) / 16) * 8];
+      for (let y = top; y < top + 8; y++) {
+        for (let x = left; x < left + 8; x++) if (font.data[(y * font.width + x) * 4 + 3] !== 0) return true;
+      }
+      return false;
+    };
+    const accepted = (char: string) => {
+      try {
+        return parse({ title: `A${char}A` }).title === `A${char}A`;
+      } catch {
+        return false;
+      }
+    };
+    const chars = Array.from({ length: 64 }, (_, i) => String.fromCharCode(32 + i));
+    expect(chars.filter(accepted).join('')).toBe(chars.filter((c) => c === ' ' || drawn(c.charCodeAt(0))).join(''));
   });
 
   it('is refused when it is not an object', () => {

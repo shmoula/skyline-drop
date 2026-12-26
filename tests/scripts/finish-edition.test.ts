@@ -6,7 +6,7 @@ import { finishEdition } from '../../scripts/finish-edition';
 import type { Edition } from '../../src/edition/edition';
 
 const PUBLIC = join(__dirname, '..', '..', 'public');
-const edition: Edition = { id: 'mine', title: 'Kremlin & Co', skin: 'classic', skinSwitch: false, families: ['plain-1'], editor: false };
+const edition: Edition = { id: 'mine', title: 'Kremlin Run', skin: 'classic', skinSwitch: false, families: ['plain-1'], editor: false };
 const manifestIn = (dir: string) => JSON.parse(readFileSync(join(dir, 'manifest.webmanifest'), 'utf8'));
 
 /** A build folder as Vite leaves it: everything in public/ copied in. */
@@ -31,6 +31,6 @@ describe('a finished edition', () => {
 
   it('installs under its own title and keeps the icons', () => {
     finishEdition(out, edition);
-    expect(manifestIn(out)).toEqual({ ...manifestIn(PUBLIC), name: 'Kremlin & Co', short_name: 'Kremlin & Co' });
+    expect(manifestIn(out)).toEqual({ ...manifestIn(PUBLIC), name: 'Kremlin Run', short_name: 'Kremlin Run' });
   });
 });

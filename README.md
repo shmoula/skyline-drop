@@ -64,7 +64,7 @@ To make another edition, add `editions/<name>.json`:
 
 | Setting | Meaning |
 |---|---|
-| `title` | Name on the title screen and browser tab, at most 40 characters |
+| `title` | Name on the title screen and browser tab: at most 40 letters, digits, spaces and `! . : -` |
 | `skin` | The skin it opens with |
 | `skinSwitch` | `true` ships every skin and allows `?skin=<name>`; `false` ships only `skin` |
 | `buildings` | `"all"`, or a list from `plain`, `tower`, `cathedral`, `refinery`, `plant`, `datacenter`, `fortress`, `kremlin`, `spasskaya`, `basil` |

@@ -22,11 +22,11 @@ const TITLE_MAX = 40;
 
 const isPlain = (family: string) => plainNumber(family) !== null;
 
-/** What is wrong with a title, or null. The game font has only ASCII 32–95 and draws lower case as upper case. */
+/** What is wrong with a title, or null. The game font draws only these characters, and lower case as upper case. */
 function titleProblem(title: unknown): string | null {
   if (typeof title !== 'string' || title.trim() === '') return '"title" must be some text';
   if (title.length > TITLE_MAX) return `"title" must be at most ${TITLE_MAX} characters, is ${title.length}`;
-  const bad = [...title].find((c) => !/^[ -_]$/.test(c.toUpperCase()));
+  const bad = [...title].find((c) => !/^[A-Z0-9 !.:-]$/.test(c.toUpperCase()));
   return bad === undefined ? null : `"title" has "${bad}", which the game font can't draw`;
 }
 
