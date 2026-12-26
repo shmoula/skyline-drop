@@ -60,6 +60,10 @@ npm run build:edition -- classic   # releases/skyline-drop-classic.zip
 EDITION=classic npm run dev        # try an edition locally
 ```
 
+Building an edition also needs the `zip` command. macOS and most Linux systems
+have it; otherwise install it with your package manager (such as
+`sudo apt install zip`). On Windows, build inside WSL.
+
 To make another edition, add `editions/<name>.json`:
 
 | Setting | Meaning |
