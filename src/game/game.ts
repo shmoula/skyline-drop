@@ -1,4 +1,5 @@
 import { CELL_H, CELL_W, COLS, GROUND_ROW, PLANE_START_ROW, SCREEN_W } from './grid';
+import { FAMILIES } from './blocks';
 import { emptyCity, generateCity, type City } from './city';
 import { DEFAULT_TUNING, planeSpeed, type Tuning } from './tuning';
 import type { RuleSet } from './rules';
@@ -37,6 +38,8 @@ export interface GameState {
   plane: { x: number; row: number };
   planeWidth: number;
   buildingTypes: number;
+  /** Building families the campaign's cities may use. */
+  families: readonly string[];
   bomb: { col: number; y: number } | null;
   city: City;
   /** Per column; cosmetic only, never read by collision, scoring or the bot. */
@@ -51,6 +54,8 @@ export interface NewGameOptions {
   seed: number;
   planeWidth: number;
   buildingTypes: number;
+  /** Building families the campaign may use; all of them when left out. */
+  families?: readonly string[];
   tuning?: Partial<Tuning>;
 }
 
@@ -75,6 +80,7 @@ export function newGame(opts: NewGameOptions): GameState {
     plane: { x: -opts.planeWidth, row: PLANE_START_ROW },
     planeWidth: opts.planeWidth,
     buildingTypes: opts.buildingTypes,
+    families: opts.families ?? FAMILIES,
     bomb: null,
     city: emptyCity(),
     damage: noDamage(),
@@ -310,6 +316,7 @@ function newCity(s: GameState, level: number): { city: City; rngState: number } 
   return generateCity(level, {
     rngState: s.rngState,
     buildingTypes: s.buildingTypes,
+    families: s.families,
     isClearable: (city) => clearableWithSlack(s, level, city),
   });
 }

@@ -11,11 +11,12 @@ import {
   type Cell,
   type EditorState,
 } from './editor/editor';
+import { editionBestKey, editionRoute, editionSkin } from './edition/edition';
 import { isClearable, newCityGame, newGame, step, type GameState } from './game/game';
 import { COLS, ROWS, SCREEN_H, SCREEN_W } from './game/grid';
 import { CURRENT_RULES, getRules } from './game/rules';
 import { createRenderer } from './render/renderer';
-import { BEST_KEY, cityBestKey, readBest, writeBest } from './shell/bestScore';
+import { cityBestKey, readBest, writeBest } from './shell/bestScore';
 import { loadDraft, saveDraft } from './shell/cityStore';
 import { advanceClock, frameElapsed, STEP_MS } from './shell/clock';
 import { button, createEditorBar } from './shell/editorBar';
@@ -24,13 +25,15 @@ import { dismissTip, tipDismissed } from './shell/iosTip';
 import { createLoupe } from './shell/loupe';
 import { armLandscapeTap, enterLandscape, leaveLandscape } from './shell/landscape';
 import { readPlatform, shouldPromptRotate, shouldShowIosTip } from './shell/mobile';
-import { parseRoute, shareUrl } from './shell/route';
+import { shareUrl } from './shell/route';
 import { edgeStrips, fitSafe, type Strip } from './shell/viewport';
 import { loadSkin } from './skin/load';
 import type { Skin } from './skin/types';
 
 type Check = 'clearable' | 'too-hard' | 'empty';
 type Img = HTMLImageElement;
+
+const edition = __EDITION__;
 
 const CHECK_DELAY_MS = 150;
 const COPIED_MS = 2000;
@@ -57,11 +60,6 @@ function safeStorage(): Storage | null {
   }
 }
 
-function skinName(): string {
-  const name = new URLSearchParams(location.search).get('skin') ?? 'classic';
-  return /^[a-z0-9-]+$/.test(name) ? name : 'classic';
-}
-
 const loadImage = (url: string): Promise<HTMLImageElement> =>
   new Promise((resolve, reject) => {
     const img = new Image();
@@ -78,14 +76,14 @@ const fetchJson = async (url: string): Promise<unknown> => {
 
 const loadNamedSkin = (name: string) => loadSkin(`./skins/${name}/`, loadImage, fetchJson);
 
-/** Load the requested skin; shared links fall back to `classic` so a city still plays. */
+/** Load the requested skin; shared links fall back to the edition's own so a city still plays. */
 async function loadSkinWithFallback(fallback: boolean): Promise<{ skin: Skin<Img>; name: string }> {
-  const name = skinName();
+  const name = editionSkin(edition, location.search);
   try {
     return { skin: await loadNamedSkin(name), name };
   } catch (e) {
-    if (!fallback || name === 'classic') throw e;
-    return { skin: await loadNamedSkin('classic'), name: 'classic' };
+    if (!fallback || name === edition.skin) throw e;
+    return { skin: await loadNamedSkin(edition.skin), name: edition.skin };
   }
 }
 
@@ -96,7 +94,7 @@ function restoreDraft(storage: Storage | null): EditorState {
 
 async function start(): Promise<void> {
   window.addEventListener('hashchange', () => location.reload());
-  const route = parseRoute(location.hash);
+  const route = editionRoute(edition, location.hash);
 
   let shared: SharedCity | null = null;
   if (route.kind === 'play') {
@@ -136,7 +134,7 @@ async function start(): Promise<void> {
   const offscreen = document.createElement('canvas');
   offscreen.width = SCREEN_W;
   offscreen.height = SCREEN_H;
-  const renderer = createRenderer(offscreen.getContext('2d')!, skin);
+  const renderer = createRenderer(offscreen.getContext('2d')!, skin, edition.title);
   // Sky and ground only, so the edge strips never smear the plane or a building out to the screen's corners.
   const scenery = document.createElement('canvas');
   scenery.width = SCREEN_W;
@@ -228,17 +226,19 @@ async function start(): Promise<void> {
     onTitleChange = (t) => {
       if (t === onTitle) return;
       onTitle = t;
-      setBar(t ? [buildBtn] : null);
+      setBar(t && edition.editor ? [buildBtn] : null);
       tip.hidden = !(t && shouldShowIosTip(platform, tipClosed));
     };
+    const bestKey = editionBestKey(edition);
     startGame(
       newGame({
-        best: readBest(storage, BEST_KEY),
+        best: readBest(storage, bestKey),
         seed: (Math.random() * 2 ** 32) >>> 0,
         planeWidth: skin.plane.width / skin.manifest.planeFrames,
         buildingTypes: skin.manifest.buildingTypes,
+        families: edition.families,
       }),
-      { writeBest: (b) => writeBest(storage, BEST_KEY, b) },
+      { writeBest: (b) => writeBest(storage, bestKey, b) },
     );
     onTitleChange(true); // show the bar before the first frame so the canvas doesn't jump
   } else if (route.kind === 'play' && shared) {
@@ -246,7 +246,7 @@ async function start(): Promise<void> {
     const key = cityBestKey(cityKey(city));
     setBar([
       button('Build your own', () => {
-        // Name the skin that actually loaded: if the link's skin was missing we fell back to classic,
+        // Name the skin that actually loaded: if the link's skin was missing we fell back to our own,
         // and edit mode doesn't fall back, so keeping the link's ?skin= would show a skin error.
         location.href = `${location.pathname}?skin=${skinInfo.name}#edit`;
       }),
@@ -295,7 +295,7 @@ async function start(): Promise<void> {
       const e = editor!;
       if (!canShare(e)) return;
       const url = shareUrl(location, skinInfo.name, encodeCity(toShared(e, CURRENT_RULES)));
-      const text = `Can you beat my ${e.clearedScore} on my Skyline Drop city?`;
+      const text = `Can you beat my ${e.clearedScore} on my ${edition.title} city?`;
       if (typeof navigator.share === 'function') {
         try {
           await navigator.share({ text, url });

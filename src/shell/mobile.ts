@@ -6,6 +6,8 @@ export interface Platform {
   /** Launched from the home screen, with no browser bars. */
   standalone: boolean;
   fullscreenEnabled: boolean;
+  /** Running in a frame on another page, as on itch.io. */
+  embedded: boolean;
 }
 
 /** iPhone, iPod or iPad, including an iPad asking for the desktop site (a "Macintosh" with a touch screen). */
@@ -21,6 +23,7 @@ export function readPlatform(win: Window): Platform {
     standalone:
       nav.standalone === true || win.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches,
     fullscreenEnabled: win.document.fullscreenEnabled === true,
+    embedded: win.self !== win.top,
   };
 }
 
@@ -29,7 +32,7 @@ export function shouldPromptRotate(p: Platform, playing: boolean, w: number, h: 
   return p.touch && playing && h > w;
 }
 
-/** iPhone Safari can't go fullscreen, so suggest adding the game to the home screen. */
+/** iPhone Safari can't go fullscreen, so suggest adding the game to the home screen, unless that would add the page around it. */
 export function shouldShowIosTip(p: Platform, dismissed: boolean): boolean {
-  return p.touch && p.ios && !p.standalone && !dismissed;
+  return p.touch && p.ios && !p.standalone && !p.embedded && !dismissed;
 }

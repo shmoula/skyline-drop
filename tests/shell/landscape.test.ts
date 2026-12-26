@@ -8,12 +8,12 @@ import {
 } from '../../src/shell/landscape';
 import type { Platform } from '../../src/shell/mobile';
 
-const android: Platform = { touch: true, ios: false, standalone: false, fullscreenEnabled: true };
+const android: Platform = { touch: true, ios: false, standalone: false, fullscreenEnabled: true, embedded: false };
 const androidApp: Platform = { ...android, standalone: true };
-const desktop: Platform = { touch: false, ios: false, standalone: false, fullscreenEnabled: true };
+const desktop: Platform = { touch: false, ios: false, standalone: false, fullscreenEnabled: true, embedded: false };
 /** Play is still on when the fullscreen request settles. */
 const playing = () => true;
-const iphone: Platform = { touch: true, ios: true, standalone: false, fullscreenEnabled: false };
+const iphone: Platform = { touch: true, ios: true, standalone: false, fullscreenEnabled: false, embedded: false };
 
 /** A document and orientation that record what was asked of them; `fail` names calls that reject or throw. */
 function fakeHost(opts: { inFullscreen?: boolean; fail?: string[]; noLock?: boolean } = {}) {

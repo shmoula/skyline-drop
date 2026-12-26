@@ -49,6 +49,35 @@ npm run build    # static site in dist/
 - [City editor and share links](docs/city-editor.md) — tools, scoring and the link format
 - [Making a skin](docs/skins.md) — image sizes, `skin.json`, pixel charts and the QA gate
 
+## Editions
+
+One codebase builds several versions of the game. Each is a small file in
+[`editions/`](editions): `classic` is the basic campaign with plain skyscrapers,
+and `full` is everything, which is what `npm run dev`, `npm run build` and GitHub Pages use.
+
+```bash
+npm run build:edition -- classic   # releases/skyline-drop-classic.zip
+EDITION=classic npm run dev        # try an edition locally
+```
+
+Building an edition also needs the `zip` command. macOS and most Linux systems
+have it; otherwise install it with your package manager (such as
+`sudo apt install zip`). On Windows, build inside WSL.
+
+To make another edition, add `editions/<name>.json`:
+
+| Setting | Meaning |
+|---|---|
+| `title` | Name on the title screen and browser tab: at most 40 letters, digits, spaces and `! . : -` |
+| `skin` | The skin it opens with |
+| `skinSwitch` | `true` ships every skin and allows `?skin=<name>`; `false` ships only `skin` |
+| `buildings` | `"all"`, or a list from `plain`, `tower`, `cathedral`, `refinery`, `plant`, `datacenter`, `fortress`, `kremlin`, `spasskaya`, `basil` |
+| `editor` | Whether it has the city editor and share links |
+
+**Publishing on itch.io:** upload the zip as an HTML game and tick "This file
+will be played in the browser". Suggested settings: 960×600 embed, click to
+launch, fullscreen button on, mobile friendly in landscape.
+
 ## Built with
 
 TypeScript and the HTML canvas, bundled with [Vite](https://vite.dev/) and

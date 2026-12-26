@@ -5,12 +5,10 @@ import type { EditorState } from '../editor/editor';
 import { CELL_H, CELL_W, COLS, GROUND_ROW, MAX_FLOORS, SCREEN_H, SCREEN_W } from '../game/grid';
 import type { ImageLike, Skin } from '../skin/types';
 
-export const GAME_TITLE = 'SKYLINE DROP';
-
 type Img = CanvasImageSource & ImageLike;
 
-/** Draws a GameState onto a 320×200 context using the active skin. Holds no game logic. */
-export function createRenderer(ctx: CanvasRenderingContext2D, skin: Skin<Img>): {
+/** Draws a GameState onto a 320×200 context using the active skin; `title` names the game on the title screen. Holds no game logic. */
+export function createRenderer(ctx: CanvasRenderingContext2D, skin: Skin<Img>, title: string): {
   draw(s: GameState): void;
   drawEditor(e: EditorState, check: 'clearable' | 'too-hard' | 'empty'): void;
   /** The last frame's sky and ground alone, without plane, city, text or blasts: safe to stretch past the picture's edges. */
@@ -76,6 +74,7 @@ export function createRenderer(ctx: CanvasRenderingContext2D, skin: Skin<Img>): 
     text(`SCORE ${s.score}`, 8, 4);
     const best = `BEST ${s.best}`;
     text(best, SCREEN_W - 8 - best.length * cw, 4);
+    if (s.mode === 'run') centred(`LEVEL ${s.level}`, 4);
   };
 
   const isDark = (hex: string) => {
@@ -145,7 +144,7 @@ export function createRenderer(ctx: CanvasRenderingContext2D, skin: Skin<Img>): 
       }
       if (s.phase === 'title') {
         ground();
-        centred(GAME_TITLE, 56);
+        centred(title, 56);
         centred('PRESS SPACE OR TAP', 96);
         centred(`BEST ${s.best}`, 120);
         return;

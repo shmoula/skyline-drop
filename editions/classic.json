@@ -1,0 +1,7 @@
+{
+  "title": "Skyline Drop",
+  "skin": "classic",
+  "skinSwitch": false,
+  "buildings": ["plain"],
+  "editor": false
+}

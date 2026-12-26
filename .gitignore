@@ -1,5 +1,6 @@
 node_modules
 dist
+releases
 .superpowers
 .DS_Store
 docs/superpowers/
