@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BLOCKS } from '../../src/game/blocks';
 import { newGame, step, type GameState } from '../../src/game/game';
 import { cityWith, OPTS, run, runUntil, startedGame } from './helpers';
 
@@ -75,6 +76,16 @@ function levelState(level: number, seed: number): GameState {
 const floors = (s: GameState) => s.city.heights.reduce((a, b) => a + b, 0);
 
 describe('generated levels', () => {
+  it('use only the building families the game was started with, on every level', () => {
+    let s = step(newGame({ ...OPTS, families: ['plain-1', 'plain-2', 'plain-3'] }), { pressed: true }, 0);
+    for (const level of [1, 2]) {
+      expect(s.level).toBe(level);
+      for (const block of s.city.blocks.flat()) expect(BLOCKS[block]!.family).toMatch(/^plain-/);
+      s = step({ ...s, city: cityWith({}), bomb: null }, { pressed: false }, 16);
+      s = runUntil(s, (g) => g.phase === 'playing', 20_000);
+    }
+  });
+
   it('are cleared by a simple bot on every level 1–20', () => {
     for (let seed = 1; seed <= 3; seed++) {
       let s = levelState(1, seed);

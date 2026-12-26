@@ -195,3 +195,41 @@ describe('themed families', () => {
     expect(THEMED.slice(0, 6)).toEqual(['tower', 'cathedral', 'refinery', 'plant', 'datacenter', 'fortress']);
   });
 });
+
+describe('a city limited to some building families', () => {
+  const PLAIN = ['plain-1', 'plain-2', 'plain-3'];
+  const KREMLIN = ['kremlin', 'spasskaya', 'basil'];
+  const SEEDS = Array.from({ length: 100 }, (_, i) => i + 1);
+  const cityOf = (seed: number, families: readonly string[]) => generateCity(6, { ...opts(seed), families }).city;
+  const familiesIn = (families: readonly string[]) =>
+    new Set(SEEDS.flatMap((seed) => cityOf(seed, families).blocks.flat().map((b) => BLOCKS[b]!.family)));
+  /** Landmark ids placed on one unbroken 20-column run, which every landmark fits. */
+  const landmarksIn = (families: readonly string[]) =>
+    new Set(SEEDS.flatMap((seed) => chooseLooks(Array(20).fill(6), Array(20).fill(1), seed, families).landmarks.map((l) => l.stamp)));
+
+  it('has only plain buildings and no landmarks when only plain ones are allowed', () => {
+    expect([...familiesIn(PLAIN)].sort()).toEqual(PLAIN);
+    expect(landmarksIn(PLAIN).size).toBe(0);
+  });
+
+  it('has only the listed families, with their landmark, and leaves no column without a building', () => {
+    expect([...familiesIn(KREMLIN)].sort()).toEqual([...KREMLIN].sort());
+    expect([...landmarksIn(KREMLIN)]).toEqual(['kremlin']);
+    for (const seed of SEEDS) {
+      const city = cityOf(seed, KREMLIN);
+      city.heights.forEach((h, c) => expect(city.blocks[c]).toHaveLength(h));
+    }
+  });
+
+  it('leaves out a landmark that needs a family it does not have', () => {
+    expect(landmarksIn(['kremlin']).size).toBe(0);
+  });
+
+  it('is just as tall and dense whatever its families', () => {
+    for (const seed of SEEDS) {
+      const { heights } = cityOf(seed, FAMILIES);
+      expect(cityOf(seed, PLAIN).heights).toEqual(heights);
+      expect(cityOf(seed, KREMLIN).heights).toEqual(heights);
+    }
+  });
+});

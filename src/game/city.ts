@@ -18,6 +18,8 @@ export function emptyCity(): City {
 export interface CityOptions {
   rngState: number;
   buildingTypes: number;
+  /** Building families the city may use; all of them when left out. Only looks depend on this, never heights. */
+  families?: readonly string[];
   /** Can a player clear this city on this level? Decides how much of the drawn city is kept. */
   isClearable: (city: City) => boolean;
 }
@@ -54,13 +56,18 @@ interface Looks {
 
 /**
  * Decides every column's looks from the looks stream only: runs of adjacent buildings may be dressed
- * as a landmark stamp (at most 2 per city), the rest get a family each. Pure.
+ * as a landmark stamp (at most 2 per city), the rest get a family each. Only `families` are used,
+ * and a landmark only when they cover all of it. Pure.
  */
 export function chooseLooks(
   heights: readonly number[],
   types: readonly number[],
   seed: number,
+  families: readonly string[] = FAMILIES,
 ): Looks {
+  const plain = families.some((f) => plainNumber(f) !== null);
+  const themed = THEMED.filter((f) => families.includes(f));
+  const stamps = STAMPS.filter((s) => s.columns.flat().every((b) => families.includes(BLOCKS[b]!.family)));
   let state = seed;
   const rand = (): number => {
     const [v, next] = nextRandom(state);
@@ -68,7 +75,7 @@ export function chooseLooks(
     return v;
   };
   const blocks: number[][] = heights.map(() => []);
-  const families: (string | null)[] = heights.map(() => null);
+  const chosen: (string | null)[] = heights.map(() => null);
   const landmarks: Looks['landmarks'] = [];
   let c = 0;
   while (c < heights.length) {
@@ -81,7 +88,7 @@ export function chooseLooks(
     let start = c;
     c = end;
     if (landmarks.length < 2 && rand() < 0.4) {
-      const fits = STAMPS.filter((s) => s.columns.length <= end - start);
+      const fits = stamps.filter((s) => s.columns.length <= end - start);
       if (fits.length) {
         const stamp = fits[Math.floor(rand() * fits.length)]!;
         stamp.columns.forEach((col, i) => {
@@ -92,14 +99,14 @@ export function chooseLooks(
       }
     }
     for (let k = start; k < end; k++) {
-      const left = k > start ? families[k - 1] : null;
+      const left = k > start ? chosen[k - 1] : null;
       if (left && rand() < 0.5) {
-        families[k] = left;
+        chosen[k] = left;
       } else {
-        const options = [plainFamily(types[k]!), ...THEMED];
-        families[k] = options[Math.floor(rand() * options.length)]!;
+        const options = plain ? [plainFamily(types[k]!), ...themed] : themed;
+        chosen[k] = options[Math.floor(rand() * options.length)]!;
       }
-      blocks[k] = autoFill(families[k]!, heights[k]!);
+      blocks[k] = autoFill(chosen[k]!, heights[k]!);
     }
   }
   return { blocks, landmarks };
@@ -179,6 +186,6 @@ export function generateCity(level: number, opts: CityOptions): { city: City; rn
     }
   }
 
-  city.blocks = chooseLooks(city.heights, types, looksSeed(opts.rngState, level)).blocks;
+  city.blocks = chooseLooks(city.heights, types, looksSeed(opts.rngState, level), opts.families).blocks;
   return { city, rngState: rng };
 }
