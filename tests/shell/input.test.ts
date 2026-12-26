@@ -27,6 +27,17 @@ describe('createButton', () => {
     expect(button.consume()).toBe(false);
   });
 
+  it('lets a mouse press through, so the browser gives a framed game the keyboard, but holds back a finger', () => {
+    const press = (pointerType: string) => {
+      const { surface } = make();
+      const e = Object.assign(new Event('pointerdown', { cancelable: true }), { pointerType });
+      surface.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    expect(press('mouse')).toBe(false);
+    expect(press('touch')).toBe(true);
+  });
+
   it('ignores a pointerdown on the window', () => {
     const { win, button } = make();
     win.dispatchEvent(new Event('pointerdown'));

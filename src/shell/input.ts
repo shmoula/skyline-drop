@@ -19,7 +19,9 @@ export function createButton(win: Window, surface: HTMLElement): { consume(): bo
     if (!e.repeat) pressed = true;
   };
   const onPointer = (e: PointerEvent) => {
-    e.preventDefault();
+    // Cancelling a mouse press also stops the browser focusing the page, so in a frame (as on itch.io)
+    // Space and Enter would keep going to the page around the game.
+    if (e.pointerType !== 'mouse') e.preventDefault();
     pressed = true;
   };
   // Stop the page scrolling, zooming or double-tap-zooming under a finger.
